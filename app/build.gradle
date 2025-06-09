@@ -14,6 +14,7 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
     }
 
     buildTypes {
@@ -26,6 +27,20 @@ android {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
+    signingConfigs {
+        debug {
+            storeFile file('C:\\Users\\WW\\StudioProjects\\truicode\\app\\sing\\trui.jks')
+            storePassword '123456'
+            keyAlias 'trui'
+            keyPassword '123456'
+        }
+        release {
+            storeFile file('C:\\Users\\WW\\StudioProjects\\truicode\\app\\sing\\trui.jks')
+            storePassword '123456'
+            keyAlias 'trui'
+            keyPassword '123456'
+        }
+    }
 }
 
 dependencies {
@@ -35,4 +50,9 @@ dependencies {
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
+    compileOnly 'org.projectlombok:lombok:1.18.20' // 编译时依赖
+    annotationProcessor 'org.projectlombok:lombok:1.18.20' // 注解处理
+
+    implementation 'com.google.code.gson:gson:2.10.1'
+
 }

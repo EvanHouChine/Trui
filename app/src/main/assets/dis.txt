@@ -1,0 +1,241 @@
+ /**
+     * 设置详细视图
+     */
+    private void setupDetailView() {
+        detailImageView = new ImageView(this);
+        detailImageView.setLayoutParams(new FrameLayout.LayoutParams(
+                300,
+                300,
+                Gravity.CENTER
+        ));
+        detailImageView.setVisibility(View.GONE);
+        //container.addView(detailImageView);
+    }
+
+
+    /**
+     * 显示详细视图
+     * @param point
+     */
+    private void showDetailImage(Point point) {
+
+        try {
+            // ...图片加载代码...
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            View dialogView = LayoutInflater.from(this).inflate(R.layout.image_dialog, null);
+            int resId = getResources().getIdentifier(
+                    point.getDetailImage(),
+                    "drawable",
+                    getPackageName()
+            );
+
+            ImageView ivDetail = dialogView.findViewById(R.id.iv_detail);
+
+            if (resId != 0) {
+                ivDetail.setImageResource(resId);
+                builder.setView(dialogView)
+                        .setPositiveButton("关闭", null)
+                        .show();
+                detailImageView.setImageResource(resId);
+                detailImageView.setVisibility(View.VISIBLE);
+                // 添加3秒后自动隐藏
+                new Handler().postDelayed(() -> {
+                    detailImageView.setVisibility(View.GONE);
+                }, 3000);
+            } else {
+                Toast.makeText(this, "图片未找到", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Resources.NotFoundException e) {
+            Toast.makeText(this, "资源加载失败", Toast.LENGTH_SHORT).show();
+            Log.e("ImageLoad", "Missing resource: " + point.getDetailImage());
+        }
+    }
+
+
+
+    /**
+     * 设置主页图片
+     * @param config
+     */
+    private void setupUI(ConfigData config) {
+        if(config.getPoints().isEmpty()) {
+            throw new IllegalStateException("配置文件未包含有效坐标点");
+        }
+
+        //bgImage = loadAssetImage(config.getBaseImage());
+
+        loadAndOverlayImagesFromUrls(config.getBaseImage());
+
+        //container.addView(bgImage);
+
+        // 动态添加坐标点
+        for (Point point : config.getPoints()) {
+            addPointMarker(point);
+        }
+    }
+
+    //添加坐标
+    private void addPointMarker(Point point) {
+        TextView marker = new TextView(this);
+        marker.setText(point.getLabel());
+        marker.setTextColor(Color.RED);
+        marker.setBackgroundResource(R.drawable.marker_bg); // 创建圆形背景的XML
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        /*params.leftMargin = (int)(point.getX() * scaleFactorX);
+        params.topMargin = (int)(point.getY() * scaleFactorY);*/
+
+        // 在图片加载后计算缩放比例
+        /*bgImage.post(() -> {
+            scaleFactorX = (float)bgImage.getWidth() / baseImageWidth;
+            scaleFactorY = (float)bgImage.getHeight() / baseImageHeight;
+        });*/
+
+        /*params.leftMargin = dpToPx(point.getX());
+        params.topMargin = dpToPx(point.getY());*/
+        params.leftMargin = point.getX();
+        params.topMargin = point.getY();
+        marker.setLayoutParams(params);
+
+        myrelaLayout.addView(marker);
+
+        // 添加点击事件
+        marker.setOnClickListener(v -> {
+            Toast.makeText(this, point.getLabel(), Toast.LENGTH_SHORT).show();
+        });
+
+        marker.setOnClickListener(v -> {
+            showDetailImage(point);
+            highlightMarker(marker);
+        });
+    }
+
+    private void highlightMarker(View marker) {
+        // 添加选中动画
+        marker.animate()
+                .scaleX(1.2f)
+                .scaleY(1.2f)
+                .setDuration(200)
+                .start();
+
+        // 3秒后恢复原状
+        new Handler().postDelayed(() -> {
+            marker.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .start();
+        }, 2000);
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density);
+    }
+
+    //预加载图片
+    private void preloadImages() {
+        for (Point point : config.getPoints()) {
+            int resId = getResources().getIdentifier(
+                    point.getDetailImage(),
+                    "drawable",
+                    getPackageName()
+            );
+            if (resId != 0) {
+                Drawable drawable = ResourcesCompat.getDrawable(
+                        getResources(),
+                        resId,
+                        getTheme()
+                );
+                imageCache.put(resId, drawable);
+            }
+        }
+    }
+
+    /**
+     * 加载asset中的图片
+     * @param assetPath 地址
+     */
+    /*private ImageView loadAssetImage(String assetPath) {
+        try {
+            // 获取AssetManager实例
+            AssetManager assetManager = getAssets();
+
+            // 读取图片输入流
+            InputStream inputStream = assetManager.open(assetPath);
+
+            // 转换为Bitmap对象
+            Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
+
+            // 创建动态ImageView
+            ImageView imageView = new ImageView(this);
+            imageView.setImageBitmap(bitmap);
+
+            inputStream.close();
+
+            return imageView;
+        } catch (IOException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "图片加载失败", Toast.LENGTH_SHORT).show();
+        }
+        return null;
+    }*/
+
+    // 从URL加载并叠加图片
+    private void loadAndOverlayImagesFromUrls(String[] imageUrls) {
+        new ImageOverlayTask(container, this).execute(imageUrls);
+    }
+
+    // 异步任务加载网络图片
+    private static class ImageOverlayTask extends AsyncTask<String, Void, Drawable[]> {
+        private final WeakReference<FrameLayout> containerReference;
+        private final WeakReference<AppCompatActivity> activityReference;
+
+        public ImageOverlayTask(FrameLayout container, AppCompatActivity activity) {
+            containerReference = new WeakReference<>(container);
+            activityReference = new WeakReference<>(activity);
+        }
+
+        @Override
+        protected Drawable[] doInBackground(String... urls ) {
+
+
+            Drawable[] drawables = new Drawable[urls.length];
+            AppCompatActivity activity = activityReference.get();
+
+            if (activity == null) {
+                return null;
+            }
+
+            for (int i = 0; i < urls.length; i++) {
+                try {
+                    drawables[i] = Drawable.createFromStream(
+                            assetManager.open(urls[i]), null);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+
+            return drawables;
+        }
+
+        @Override
+        protected void onPostExecute(Drawable[] result) {
+            FrameLayout container = containerReference.get();
+            AppCompatActivity activity = activityReference.get();
+
+            if (container == null || activity == null || result == null) {
+                return;
+            }
+
+            for (Drawable drawable : result) {
+                if (drawable != null) {
+                    ImageView imageView = new ImageView(activity);
+                    imageView.setLayoutParams(container.getLayoutParams());
+                    imageView.setImageDrawable(drawable);
+                    container.addView(imageView);
+                }
+            }
+        }
+    }

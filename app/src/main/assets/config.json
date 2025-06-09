@@ -1,0 +1,75 @@
+{
+  "baseUrl": "/trui",
+  "pages": [
+    {
+      "pageType": "EPage",
+      "subUrl": "/E",
+      "isMain": true,
+      "btnId": "1"
+    },
+    {
+      "pageType": "CPage",
+      "subUrl": "/C",
+      "btnId": "2"
+    }
+  ],
+  "commonResolutions": [
+    {
+      "juliUrl": "/E/3.7",
+      "orientations": {
+        "portrait": {
+          "isMain": true,
+          "rowNum": [2,3,3,3,4],
+          "points": [
+            { "x": 200, "y": 220, "img": "/1.png", "clickUrl": "portrait/big/big_1.png" },
+            { "x": 600, "y": 220, "img": "", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 200, "y": 440, "img": "/2.png", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 400, "y": 440, "img": "", "clickUrl": "portrait/big/big_4.png" },
+            { "x": 600, "y": 440, "img": "", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 200, "y": 620, "img": "/3.png", "clickUrl": "portrait/big/big_1.png" },
+            { "x": 400, "y": 620, "img": "", "clickUrl": "portrait/big/big_2.png" },
+            { "x": 600, "y": 620, "img": "", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 200, "y": 840, "img": "/4.png", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 400, "y": 840, "img": "", "clickUrl": "portrait/big/big_4.png" },
+            { "x": 600, "y": 840, "img": "", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 200, "y": 1040, "img": "/5.png", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 400, "y": 1040, "img": "", "clickUrl": "portrait/big/big_4.png" },
+            { "x": 600, "y": 1040, "img": "", "clickUrl": "portrait/big/big_3.png" },
+            { "x": 800, "y": 1040, "img": "", "clickUrl": "portrait/big/big_3.png" }
+
+
+          ]
+        },
+        "landscape": {
+          "isMain": false,
+          "rowNum": [2,2],
+          "points": [
+            { "x": 100, "y": 100, "img": "/xx.png", "clickUrl": "landscape/big/big_1.png" },
+            { "x": 100, "y": 100, "img": "/xx.png", "clickUrl": "landscape/big/big_1.png" }
+          ]
+        }
+      }
+    },
+    {
+      "juliUrl": "/C/4.5",
+      "orientations": {
+        "portrait": {
+          "isMain": false,
+          "rowNum": [2,2],
+          "points": [
+            { "x": 100, "y": 100, "img": "/xx.png", "clickUrl": "/portrait/big/big_1.png" },
+            { "x": 100, "y": 100, "img": "/xx.png", "clickUrl": "/portrait/big/big_2.png" }
+          ]
+        },
+        "landscape": {
+          "isMain": false,
+          "rowNum": [2,2],
+          "points": [
+            { "x": 100, "y": 100, "img": "/xx.png", "clickUrl": "/landscape/big/big_1.png" },
+            { "x": 100, "y": 100, "img": "/xx.png", "clickUrl": "/landscape/big/big_1.png" }
+          ]
+        }
+      }
+    }
+  ]
+}
