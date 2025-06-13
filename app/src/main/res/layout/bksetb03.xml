@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="400dp"
+    android:layout_height="400dp">
+    <ListView
+        android:id="@+id/dialog_list"
+        android:background="#448EC7"
+        android:fadingEdge="none"
+        android:listSelector="@drawable/but010c"
+        android:scrollbars="none"
+        android:layout_centerInParent="true"
+        android:layout_width="380dp"
+        android:layout_height="380dp"/>
+
+</RelativeLayout>

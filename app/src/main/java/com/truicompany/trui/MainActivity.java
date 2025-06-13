@@ -1,8 +1,16 @@
 package com.truicompany.trui;
 
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_DOWN;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_LEFT;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_RIGHT;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_UP;
 import static com.truicompany.trui.utils.SettingsPermissionUtils.REQUEST_CODE_STORAGE;
 
+import android.annotation.SuppressLint;
 import android.app.ActivityManager;
+import android.app.AlarmManager;
+import android.app.AlertDialog;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ConfigurationInfo;
@@ -12,50 +20,43 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.hardware.ConsumerIrManager;
-import android.opengl.EGL14;
-import android.opengl.EGLConfig;
-import android.opengl.EGLDisplay;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
+import android.os.Environment;
 import android.util.LruCache;
 import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-
-import com.truicompany.trui.config.ConfigData;
-import com.truicompany.trui.config.Page;
-import com.truicompany.trui.config.Portrait;
-import com.truicompany.trui.config.Resolution;
+import com.truicompany.trui.model.*;
+import com.truicompany.trui.controlls.RemoteControlManager;
 import com.truicompany.trui.tools.ConfigLoader;
 import com.truicompany.trui.utils.SettingsPermissionUtils;
-import com.truicompany.trui.config.Point;
+
 import com.truicompany.trui.utils.*;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements RemoteControlManager.RemoteControlListener,RemoteControlManager.ExtendedRemoteControlListener{
     // 线程池用于异步图片加载，固定4个线程
     private final ExecutorService imageLoadExecutor = Executors.newFixedThreadPool(4);
 
+    private RemoteControlManager remoteControlManager;
     // 配置数据对象
-    ConfigData config;
+    Configs config;
     // 图片缓存，使用SparseArray优化性能
     private SparseArray<Drawable> imageCache = new SparseArray<>();
 
@@ -66,16 +67,17 @@ public class MainActivity extends AppCompatActivity {
 
     // Toast显示间隔控制(2秒)
     private static final long TOAST_INTERVAL = 2000;
+    //设置返回REQUEST_CODE_SETTINGS
+    private static final int REQUEST_CODE_SETTINGS = 1001;
     private static long lastToastTime = 0;
-
+    private ImageView bigimgs;
+    Configuration mConfiguration;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         // 检查并请求所需权限
-        checkAndRequestPermissions();
-
         // 检查EGL配置
         //checkEglConfig();
 
@@ -95,8 +97,19 @@ public class MainActivity extends AppCompatActivity {
 
         // 设置布局
         setContentView(R.layout.activity_main2);
+        ConfigApp.getInstance();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            SettingsPermissionUtils.checkAndRequestStoragePermission(this);
+            SettingsPermissionUtils.checkAndRequestWriteSettingsPermission(this);
+            SettingsPermissionUtils.hasWriteSettingsPermission(this);
+            SettingsPermissionUtils.hasStoragePermission(this);
+        }
+
         // 初始化视图
+        imageCache.clear();
         myrelaLayout = findViewById(R.id.myrelaLayout);
+        bigimgs = findViewById(R.id.bigimgs);
         hand = findViewById(R.id.myhands);
 
         // 加载配置文件
@@ -107,21 +120,29 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        ConfigApp.setConfigs(config);
         // 获取当前屏幕方向
-        Configuration mConfiguration = getApplicationContext().getResources().getConfiguration();
+        mConfiguration = getApplicationContext().getResources().getConfiguration();
         LogUtils.d("MainActivity", "屏幕方向: " + mConfiguration.orientation);
 
         // 异步加载图片
         loadImagesAsync();
-
         // 初始化手指位置
-        updateHands(points.get(minIndex));
+        try {
+            updateHands(points.get(minIndex));
+        }catch (Exception e){
+            LogUtils.e("MainActivity", "points错误,坐标不存在" + e.getMessage());
+        }
+
+        // 初始化遥控器控制器
+        remoteControlManager = new RemoteControlManager(this, this);
+        /*Button btn1 = findViewById(R.id.btn1);
+        btn1.setOnClickListener(v -> {
+            startActivity(new Intent(MainActivity.this, setings.class));
+        });*/
     }
 
-    /**
-     * 记录的行数
-     */
-    List<Integer> rowNum;
+
     /**
      * 全部坐标
      */
@@ -138,15 +159,24 @@ public class MainActivity extends AppCompatActivity {
      * 最小坐标
      */
     int minIndex = 0;
+
+    String bgUrl;
     /**
      * 异步加载图片方法
      */
     private void loadImagesAsync() {
-        String bgUrl = findMainUrl(config);
-        points = getMainPoints(config);
-        maxIndex = points.size() - 1;
+        bgUrl = ConfigDataUtil.findMainUrl(config);
+        LogUtils.e("MainActivity", "背景图片路径: " + bgUrl);
+        points = ConfigDataUtil.getMainPoints(config, mConfiguration);
+        try {
+            maxIndex = points.size() - 1;
+        }catch (RuntimeException e) {
+            LogUtils.e("MainActivity", "无效的图片配置" + e.getMessage());
+            return;
+        }
 
-        if (bgUrl == null || points == null || points.isEmpty()) {
+
+        if (bgUrl == null || points.isEmpty()) {
             LogUtils.e("MainActivity", "无效的图片配置");
             return;
         }
@@ -209,55 +239,6 @@ public class MainActivity extends AppCompatActivity {
         imageCache.put(position, imageView.getDrawable());
     }
 
-    private void checkAndRequestPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (!SettingsPermissionUtils.hasStoragePermission(this)) {
-                ActivityCompat.requestPermissions(this,
-                        new String[]{
-                                Manifest.permission.READ_EXTERNAL_STORAGE,
-                                Manifest.permission.WRITE_EXTERNAL_STORAGE
-                        },
-                        REQUEST_CODE_STORAGE);
-                return; // 等待权限回调
-            }
-        }
-        // 请求修改系统设置权限
-        SettingsPermissionUtils.checkAndRequestWriteSettingsPermission(this);
-        // 请求存储权限
-        SettingsPermissionUtils.checkAndRequestStoragePermission(this);
-    }
-
-    // 在类中添加
-    private void checkEglConfig() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            try {
-                EGLDisplay display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
-                EGL14.eglInitialize(display, null, 0, null, 0);
-
-                int[] attribList = {
-                        EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
-                        EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
-                        EGL14.EGL_RED_SIZE, 8,
-                        EGL14.EGL_GREEN_SIZE, 8,
-                        EGL14.EGL_BLUE_SIZE, 8,
-                        EGL14.EGL_ALPHA_SIZE, 8,
-                        EGL14.EGL_NONE
-                };
-
-                EGLConfig[] configs = new EGLConfig[1];
-                int[] numConfigs = new int[1];
-                EGL14.eglChooseConfig(display, attribList, 0, configs, 0, 1, numConfigs, 0);
-
-                if (numConfigs[0] == 0) {
-                    LogUtils.w("EGLConfig", "Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED");
-                }
-                EGL14.eglTerminate(display);
-            } catch (Exception e) {
-                LogUtils.e("EGLConfig", "EGL config check failed", e);
-            }
-        }
-    }
-
     // 替换所有Toast.makeText()调用为这个方法
     private void showLimitedToast(String message) {
         long currentTime = System.currentTimeMillis();
@@ -301,41 +282,48 @@ public class MainActivity extends AppCompatActivity {
         imageCache.clear();
     }
 
-    // 在类中添加常量定义
-    private static final int KEY_UP = 19;    // KeyEvent.KEYCODE_DPAD_UP
-    private static final int KEY_DOWN = 20;  // KeyEvent.KEYCODE_DPAD_DOWN
-    private static final int KEY_LEFT = 21;  // KeyEvent.KEYCODE_DPAD_LEFT
-    private static final int KEY_RIGHT = 22; // KeyEvent.KEYCODE_DPAD_RIGHT
+    // 添加计算采样率的方法
+    private int calculateInSampleSize(File imageFile) {
+        final BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+
+        // 目标尺寸
+        final int reqWidth = 1080;
+        final int reqHeight = 1920;
+
+        // 原始尺寸
+        final int height = options.outHeight;
+        final int width = options.outWidth;
+        int inSampleSize = 1;
+
+        if (height > reqHeight || width > reqWidth) {
+            final int halfHeight = height / 2;
+            final int halfWidth = width / 2;
+
+            // 计算最大的inSampleSize值，保持宽高都大于等于目标尺寸
+            while ((halfHeight / inSampleSize) >= reqHeight
+                    && (halfWidth / inSampleSize) >= reqWidth) {
+                inSampleSize *= 2;
+            }
+        }
+        return inSampleSize;
+    }
 
     // 添加红外按键监听方法
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        return remoteControlManager.handleKeyEvent( event.getKeyCode(), event);
 
-        int keyCode = event.getKeyCode();
-        if (event.getAction() == KeyEvent.ACTION_UP) {
-            switch (keyCode) {
-                case KEY_UP:
-                    handleUpKey();
-                    return true;
-                case KEY_DOWN:
-                    handleDownKey();
-                    return true;
-                case KEY_LEFT:
-                    handleLeftKey();
-                    return true;
-                case KEY_RIGHT:
-                    handleRightKey();
-                    return true;
-                default:
-                    showLimitedToast("红外按键值: " + keyCode);
-                    return true;
-            }
-        }
-        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public void onPointerCaptureChanged(boolean hasCapture) {
+        super.onPointerCaptureChanged(hasCapture);
     }
 
     private Point setCurrentPoint(int currentIndex, int direction) {
-        if (rowNum == null || rowNum.isEmpty() || points == null || points.isEmpty()) {
+        if (ConfigDataUtil.rowNum == null || ConfigDataUtil.rowNum.isEmpty() || points == null || points.isEmpty()) {
             return null; // 返回null而不是直接访问points
         }
 
@@ -345,13 +333,13 @@ public class MainActivity extends AppCompatActivity {
         int accumulatedPoints = 0;
 
         // 找到当前所在行
-        for (int i = 0; i < rowNum.size(); i++) {
-            if (currentIndex < accumulatedPoints + rowNum.get(i)) {
+        for (int i = 0; i < ConfigDataUtil.rowNum.size(); i++) {
+            if (currentIndex < accumulatedPoints + ConfigDataUtil.rowNum.get(i)) {
                 currentRow = i;
                 currentCol = currentIndex - accumulatedPoints;
                 break;
             }
-            accumulatedPoints += rowNum.get(i);
+            accumulatedPoints += ConfigDataUtil.rowNum.get(i);
         }
 
         // 处理方向移动
@@ -359,25 +347,25 @@ public class MainActivity extends AppCompatActivity {
             case KEY_UP:    // 上
                 currentRow = Math.max(0, currentRow - 1);
                 // 保持在同一列或调整到新行的最后一列
-                currentCol = Math.min(currentCol, rowNum.get(currentRow) - 1);
+                currentCol = Math.min(currentCol, ConfigDataUtil.rowNum.get(currentRow) - 1);
                 break;
             case KEY_DOWN:  // 下
-                currentRow = Math.min(rowNum.size() - 1, currentRow + 1);
+                currentRow = Math.min(ConfigDataUtil.rowNum.size() - 1, currentRow + 1);
                 // 保持在同一列或调整到新行的最后一列
-                currentCol = Math.min(currentCol, rowNum.get(currentRow) - 1);
+                currentCol = Math.min(currentCol, ConfigDataUtil.rowNum.get(currentRow) - 1);
                 break;
             case KEY_LEFT:  // 左
-                currentCol = (currentCol > 0) ? currentCol - 1 : rowNum.get(currentRow) - 1;
+                currentCol = (currentCol > 0) ? currentCol - 1 : ConfigDataUtil.rowNum.get(currentRow) - 1;
                 break;
             case KEY_RIGHT: // 右
-                currentCol = (currentCol < rowNum.get(currentRow) - 1) ? currentCol + 1 : 0;
+                currentCol = (currentCol < ConfigDataUtil.rowNum.get(currentRow) - 1) ? currentCol + 1 : 0;
                 break;
         }
 
         // 计算新索引
         int newIndex = 0;
         for (int i = 0; i < currentRow; i++) {
-            newIndex += rowNum.get(i);
+            newIndex += ConfigDataUtil.rowNum.get(i);
         }
         newIndex += currentCol;
 
@@ -402,34 +390,6 @@ public class MainActivity extends AppCompatActivity {
         return points.get(newIndex);
     }
 
-    private void handleUpKey() {
-        if (points != null && !points.isEmpty()) {
-            Point newPoint = setCurrentPoint(currentIndex, KEY_UP);
-            updateHands(newPoint);
-        }
-    }
-
-    private void handleDownKey() {
-        if (points != null && !points.isEmpty()) {
-            Point newPoint = setCurrentPoint(currentIndex, KEY_DOWN);
-            updateHands(newPoint);
-        }
-    }
-
-    private void handleLeftKey() {
-        if (points != null && !points.isEmpty()) {
-            Point newPoint = setCurrentPoint(currentIndex, KEY_LEFT);
-            updateHands(newPoint);
-        }
-    }
-
-    private void handleRightKey() {
-        if (points != null && !points.isEmpty()) {
-            Point newPoint = setCurrentPoint(currentIndex, KEY_RIGHT);
-            updateHands(newPoint);
-        }
-    }
-
     private void updateHands(Point point){
         RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) hand.getLayoutParams();
         params.leftMargin = point.getX();
@@ -437,111 +397,188 @@ public class MainActivity extends AppCompatActivity {
         hand.setLayoutParams(params);
     }
 
-    /**
-     * 获取isMain=true对应的points列表
-     */
-    public List<Point> getMainPoints(ConfigData config) {
-        if (config == null) {
-            return null;
+
+
+
+
+
+
+
+    @Override
+    public void onUpPressed() {
+        if (points != null && !points.isEmpty()) {
+            Point newPoint = setCurrentPoint(currentIndex, KEY_UP);
+            updateHands(newPoint);
         }
+        if(bigimgs.getVisibility() == View.VISIBLE){
+            File imageFile = new File(Environment.getExternalStorageDirectory() + bgUrl + points.get(currentIndex).getClickUrl());
+            // 添加图片解码选项
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565; // 减少内存使用
+            options.inSampleSize = calculateInSampleSize(imageFile); // 计算采样率
 
-        // 1. 先在pages中查找isMain=true的页面
-        for (Page page : config.getPages()) {
-            if (page.isMain()) {
-                // 获取对应的juliUrl的points
-                return findPointsForPage(config, page.getPageType());
-            }
+            Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+            bigimgs.setImageBitmap(bitmap);
+
+
         }
-
-        // 2. 如果在pages中没找到，再在commonResolutions中查找
-        /*for (Resolution resolution : config.getCommonResolutions()) {
-            if (resolution.getOrientations().getPortrait().isMain()) {
-                return resolution.getOrientations().getPortrait().getPoints();
-            }
-        }*/
-
-        return null; // 如果没有找到任何isMain=true的配置
     }
 
-
-    // 辅助方法：根据pageType查找对应的points
-    private List<Point> findPointsForPage(ConfigData config, String pageType) {
-        for (Resolution resolution : config.getCommonResolutions()) {
-            if (resolution.getJuliUrl().contains(pageType.substring(0, 1))) {
-                rowNum = resolution.getOrientations().getPortrait().getRowNum();
-                return resolution.getOrientations().getPortrait().getPoints();
-            }
+    @Override
+    public void onDownPressed() {
+        if (points != null && !points.isEmpty()) {
+            Point newPoint = setCurrentPoint(currentIndex, KEY_DOWN);
+            updateHands(newPoint);
         }
-        return null;
+        if(bigimgs.getVisibility() == View.VISIBLE){
+            File imageFile = new File(Environment.getExternalStorageDirectory() + bgUrl + points.get(currentIndex).getClickUrl());
+            // 添加图片解码选项
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565; // 减少内存使用
+            options.inSampleSize = calculateInSampleSize(imageFile); // 计算采样率
+
+            Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+            bigimgs.setImageBitmap(bitmap);
+        }
     }
 
-    /**
-     * 查找isMain=true的完整路径
-     */
-    public String findMainUrl(ConfigData config) {
-        if (config == null) {
-            return null;
+    @Override
+    public void onLeftPressed() {
+        if (points != null && !points.isEmpty()) {
+            Point newPoint = setCurrentPoint(currentIndex, KEY_LEFT);
+            updateHands(newPoint);
         }
 
-        // 1. 先在pages中查找isMain=true的页面
-        for (Page page : config.getPages()) {
-            if (page.isMain()) {
-                // 获取对应的juliUrl
-                String juliUrl = findJuliUrlForPage(config, page.getPageType());
-                return config.getBaseUrl() + juliUrl;
-            }
+        if(bigimgs.getVisibility() == View.VISIBLE){
+            File imageFile = new File(Environment.getExternalStorageDirectory() + bgUrl + points.get(currentIndex).getClickUrl());
+            // 添加图片解码选项
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565; // 减少内存使用
+            options.inSampleSize = calculateInSampleSize(imageFile); // 计算采样率
+
+
+            Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+            bigimgs.setImageBitmap(bitmap);
         }
-
-        // 2. 如果在pages中没找到，再在commonResolutions中查找
-        /*for (Resolution resolution : config.getCommonResolutions()) {
-            if (resolution.getOrientations().getPortrait().isMain()) {
-                return config.getBaseUrl() + resolution.getJuliUrl() + "/portrait";
-            }
-        }*/
-
-        return null; // 如果没有找到任何isMain=true的配置
     }
 
-    // 辅助方法：根据pageType查找对应的juliUrl
-    private String findJuliUrlForPage(ConfigData config, String pageType) {
-        for (Resolution resolution : config.getCommonResolutions()) {
-            if (resolution.getJuliUrl().contains(pageType.substring(0, 1))) {
-                return resolution.getJuliUrl();
+    @Override
+    public void onRightPressed() {
+        if (points != null && !points.isEmpty()) {
+            Point newPoint = setCurrentPoint(currentIndex, KEY_RIGHT);
+            updateHands(newPoint);
+        }
+        if(bigimgs.getVisibility() == View.VISIBLE){
+            File imageFile = new File(Environment.getExternalStorageDirectory() + bgUrl + points.get(currentIndex).getClickUrl());
+            // 添加图片解码选项
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565; // 减少内存使用
+            options.inSampleSize = calculateInSampleSize(imageFile); // 计算采样率
+
+            Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+            bigimgs.setImageBitmap(bitmap);
+        }
+    }
+
+    @SuppressLint("MissingSuperCall")
+    @Override
+    public void onBackPressed() {
+        if(bigimgs.getVisibility() == View.VISIBLE){
+            loadImagesAsync();
+            bigimgs.setVisibility(View.GONE);
+
+        }
+    }
+
+    @Override
+    public void onEnterPressed() {
+        if(bigimgs.getVisibility() == View.GONE){
+            File imageFile = new File(Environment.getExternalStorageDirectory() + bgUrl + points.get(currentIndex).getClickUrl());
+            // 添加图片解码选项
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565; // 减少内存使用
+            options.inSampleSize = calculateInSampleSize(imageFile); // 计算采样率
+            Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+            bigimgs.setVisibility(View.VISIBLE);
+            bigimgs.setImageBitmap(bitmap);
+
+        }
+    }
+
+    @Override
+    public void onMenuPressed() {
+        // 启动Setings Activity时
+        if (!isFinishing() && !isDestroyed()) {
+            try {
+                startActivityForResult(new Intent(this, mysettings.class), REQUEST_CODE_SETTINGS);
+            } catch (Exception e) {
+                LogUtils.e("启动设置页面失败: " + e.getMessage());
             }
         }
-        return "";
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == SettingsPermissionUtils.REQUEST_CODE_WRITE_SETTINGS) {
-            if (SettingsPermissionUtils.hasWriteSettingsPermission(this)) {
-                // 已获取修改系统设置权限
-                LogUtils.d("已获取修改系统设置权限");
-                showLimitedToast("已获取修改系统设置权限");
-            } else {
-                // 未获取修改系统设置权限
-                LogUtils.d("未获取修改系统设置权限");
-                showLimitedToast("未获取修改系统设置权限");
+        LogUtils.e("onActivityResult", "requestCode: " + requestCode + ", resultCode: " + resultCode);
+        if (requestCode == REQUEST_CODE_SETTINGS && resultCode == 0) {
+            // 重新加载数据
+            config = ConfigLoader.loadConfig(this);
+            if (config != null) {
+                ConfigApp.setConfigs(config);
+                loadImagesAsync();
             }
         }
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-
-        if (requestCode == REQUEST_CODE_STORAGE) {
-            if (SettingsPermissionUtils.hasStoragePermission(this)) {
-                // 已获取存储权限
-                LogUtils.d("已获取存储权限");
-
-            } else {
-                // 未获取存储权限
-                LogUtils.d("未获取存储权限");
-            }
-        }
+    public void onResetPressed() {
+        LogUtils.e("onResetPressed");
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("重置配置");
+        builder.setMessage("是否重置配置？");
+        builder.setPositiveButton("确定", (dialog, which) -> {
+                    // 重置配置
+                    ConfigLoader.resetConfig(this);
+                    // 重启应用
+                    restartApp();
+                })
+                .setNegativeButton("取消", (dialog, which) -> {
+                    dialog.dismiss();
+                }).setCancelable(false)
+                .create()
+                .show();
     }
 
+    /**
+     * 重启应用
+     */
+    private void restartApp() {
+        Intent intent = new Intent(this, MainActivity.class);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                this, 0, intent, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager mgr = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        mgr.set(AlarmManager.RTC, System.currentTimeMillis() + 100, pendingIntent);
+        System.exit(0);
+    }
+
+    @Override
+    public void onNumberPressed(int number) {
+        LogUtils.e("NumberPressed", "Number: " + number);
+    }
+
+    @Override
+    public boolean onCustomKeyPressed(int keyCode) {
+        LogUtils.e("CustomKeyPressed", "KeyCode: " + keyCode);
+        return false;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults, int deviceId) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults, deviceId);
+        if (requestCode == REQUEST_CODE_STORAGE) {
+            LogUtils.e("onRequestPermissionsResult: "+grantResults[1]  );
+
+        }
+    }
 }

@@ -2,327 +2,67 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000">
+    android:background="#073990">
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/ld"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="70dp"
+                android:gravity="center_vertical"
                 android:layout_marginTop="20dp"
                 android:text="亮度"
                 android:paddingLeft="30dp"
+                android:background="@drawable/click_brod_white"
                 android:textColor="#fff"
                 android:textSize="28sp" />
-
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <Button
-                    android:text="20%"
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-
             <TextView
+                android:id="@+id/dbd"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="70dp"
+                android:gravity="center_vertical"
                 android:layout_marginTop="20dp"
+                android:background="@drawable/click_brod_white"
                 android:text="对比度"
                 android:paddingLeft="30dp"
                 android:textColor="#fff"
                 android:textSize="28sp" />
 
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
 
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <Button
-                    android:layout_margin="20dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
+
             <TextView
+                android:id="@+id/gzjl"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="70dp"
+                android:gravity="center_vertical"
                 android:layout_marginTop="20dp"
-                android:text="功能区"
+                android:text="工作距离"
+                android:background="@drawable/click_brod_white"
                 android:paddingLeft="30dp"
                 android:textColor="#fff"
                 android:textSize="28sp" />
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
 
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
+            <TextView
+                android:id="@+id/szzjm"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="70dp"
+                android:gravity="center_vertical"
+                android:layout_marginTop="20dp"
+                android:text="设置主界面"
+                android:background="@drawable/click_brod_white"
+                android:paddingLeft="30dp"
+                android:textColor="#fff"
+                android:textSize="28sp" />
 
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
 
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
-            <LinearLayout
-                android:gravity="center"
-                android:layout_marginLeft="50dp"
-                android:layout_marginRight="50dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-                <ImageView
-                    android:background="#fff"
-                    android:layout_margin="40dp"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="60dp"/>
-            </LinearLayout>
         </LinearLayout>
 
-    </ScrollView>
 
 
 

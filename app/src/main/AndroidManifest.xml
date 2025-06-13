@@ -2,37 +2,62 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:sharedUserId="android.uid.system"
-    android:sharedUserMaxSdkVersion="29">
-    <!--android:sharedUserId="android.uid.system"-->
-
-
-    <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER"
+    android:sharedUserMaxSdkVersion="28">
+    <!-- android:sharedUserId="android.uid.system" -->
+    <uses-permission
+        android:name="android.permission.ACCESS_SURFACE_FLINGER"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.TRANSMIT_IR" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
-
-    <uses-feature android:name="android.hardware.consumerir" android:required="false" />
-    <uses-feature android:name="android.hardware.vulkan.version" android:required="false" />
-    <uses-feature android:name="android.hardware.vulkan.level" android:required="false" />
-    <uses-feature android:name="android.hardware.opengles.version" android:required="false" />
+    <uses-feature
+        android:name="android.hardware.consumerir"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.vulkan.version"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.vulkan.level"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.opengles.version"
+        android:required="false" />
 
     <application
         android:allowBackup="true"
+        android:requestLegacyExternalStorage="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:largeHeap="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Trui"
-        tools:targetApi="29" >
-        <activity android:name=".MainActivity"
+        tools:targetApi="29">
+        <activity
+            android:name=".mysettings"
+            android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTop"
+            android:exported="false" />
+        <activity
+            android:name=".bigimgs"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>

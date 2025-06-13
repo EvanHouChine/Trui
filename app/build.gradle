@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId "com.truicompany.trui"
-        minSdk 29
+        minSdk 28
         targetSdk 35
         versionCode 1
         versionName "1.0"
@@ -24,8 +24,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
     signingConfigs {
         debug {
@@ -47,12 +47,28 @@ dependencies {
 
     implementation libs.appcompat
     implementation libs.material
+    implementation libs.activity
+    implementation libs.constraintlayout
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
+
+    testImplementation 'org.mockito:mockito-core:3.12.4'
+    testImplementation 'org.powermock:powermock-api-mockito2:2.0.9'
+    testImplementation 'org.powermock:powermock-module-junit4:2.0.9'
+
+
+    androidTestImplementation 'org.mockito:mockito-android:3.12.4'
     compileOnly 'org.projectlombok:lombok:1.18.20' // 编译时依赖
     annotationProcessor 'org.projectlombok:lombok:1.18.20' // 注解处理
 
-    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.alibaba.fastjson2:fastjson2:2.0.31'
+    implementation 'com.alibaba:fastjson:2.0.31' // 示例：添加 FastJSON 依赖
+    // Jackson 核心库（必选）
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.15.2'
+    // Jackson 数据绑定库（用于对象和 JSON 互转）
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+    // Jackson 注解库（用于 @JsonProperty 等注解）
+    implementation 'com.fasterxml.jackson.core:jackson-annotations:2.15.2'
 
 }
