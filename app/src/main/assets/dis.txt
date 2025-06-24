@@ -1,241 +1,76 @@
- /**
-     * 设置详细视图
-     */
-    private void setupDetailView() {
-        detailImageView = new ImageView(this);
-        detailImageView.setLayoutParams(new FrameLayout.LayoutParams(
-                300,
-                300,
-                Gravity.CENTER
-        ));
-        detailImageView.setVisibility(View.GONE);
-        //container.addView(detailImageView);
+@Configuration
+public class FastjsonConfiguration {
+
+    @Bean
+    public HttpMessageConverters fastJsonConfigure() {
+
+        FastJsonHttpMessageConverter fastJsonHttpMessageConverter = new FastJsonHttpMessageConverter();
+        FastJsonConfig fastJsonConfig = getFastJsonConfig();
+
+        fastJsonHttpMessageConverter.setFastJsonConfig(fastJsonConfig);
+        // 创建支持的媒体类型列表
+        List<MediaType> supportedMediaTypes = new ArrayList<>();
+        supportedMediaTypes.add(MediaType.APPLICATION_JSON);
+//        supportedMediaTypes.add(MediaType.APPLICATION_JSON_UTF8);
+        supportedMediaTypes.add(MediaType.APPLICATION_ATOM_XML);
+        supportedMediaTypes.add(MediaType.APPLICATION_FORM_URLENCODED);
+        supportedMediaTypes.add(MediaType.APPLICATION_OCTET_STREAM);
+        supportedMediaTypes.add(MediaType.APPLICATION_PDF);
+        supportedMediaTypes.add(MediaType.APPLICATION_RSS_XML);
+        supportedMediaTypes.add(MediaType.APPLICATION_XHTML_XML);
+        supportedMediaTypes.add(MediaType.APPLICATION_XML);
+        supportedMediaTypes.add(MediaType.IMAGE_GIF);
+        supportedMediaTypes.add(MediaType.IMAGE_JPEG);
+        supportedMediaTypes.add(MediaType.IMAGE_PNG);
+        supportedMediaTypes.add(MediaType.TEXT_EVENT_STREAM);
+        supportedMediaTypes.add(MediaType.TEXT_HTML);
+        supportedMediaTypes.add(MediaType.TEXT_MARKDOWN);
+        supportedMediaTypes.add(MediaType.TEXT_PLAIN);
+        supportedMediaTypes.add(MediaType.TEXT_XML);
+
+        // 设置支持的媒体类型
+        fastJsonHttpMessageConverter.setSupportedMediaTypes(supportedMediaTypes);
+        // 设置默认字符集为 UTF-8
+        fastJsonHttpMessageConverter.setDefaultCharset(StandardCharsets.UTF_8);
+
+        // 返回 HttpMessageConverters 实例
+        return new HttpMessageConverters(fastJsonHttpMessageConverter);
     }
 
+    private static FastJsonConfig getFastJsonConfig() {
+        FastJsonConfig fastJsonConfig = new FastJsonConfig();
+        //fastjson2 默认格式为yyyy-MM-dd HH:mm 无需重新设置
+        fastJsonConfig.setDateFormat("yyyy-MM-dd HH:mm:ss");
+        //fastjson2 默认StandardCharsets.UTF_8 无需重新设置
+//        fastJsonConfig.setCharset(StandardCharsets.UTF_8);
 
-    /**
-     * 显示详细视图
-     * @param point
-     */
-    private void showDetailImage(Point point) {
+        fastJsonConfig.setReaderFeatures(
+                //字段如 vBtn  会被转为 VBtn  处理这样的问题
+                JSONReader.Feature.SupportSmartMatch,
+                JSONReader.Feature.FieldBased,
+                //初始化String字段为空字符串""
+//                JSONReader.Feature.InitStringFieldAsEmpty,
+                //对读取到的字符串值做trim处理
+                JSONReader.Feature.TrimString);
 
-        try {
-            // ...图片加载代码...
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            View dialogView = LayoutInflater.from(this).inflate(R.layout.image_dialog, null);
-            int resId = getResources().getIdentifier(
-                    point.getDetailImage(),
-                    "drawable",
-                    getPackageName()
-            );
-
-            ImageView ivDetail = dialogView.findViewById(R.id.iv_detail);
-
-            if (resId != 0) {
-                ivDetail.setImageResource(resId);
-                builder.setView(dialogView)
-                        .setPositiveButton("关闭", null)
-                        .show();
-                detailImageView.setImageResource(resId);
-                detailImageView.setVisibility(View.VISIBLE);
-                // 添加3秒后自动隐藏
-                new Handler().postDelayed(() -> {
-                    detailImageView.setVisibility(View.GONE);
-                }, 3000);
-            } else {
-                Toast.makeText(this, "图片未找到", Toast.LENGTH_SHORT).show();
-            }
-        } catch (Resources.NotFoundException e) {
-            Toast.makeText(this, "资源加载失败", Toast.LENGTH_SHORT).show();
-            Log.e("ImageLoad", "Missing resource: " + point.getDetailImage());
-        }
-    }
-
-
-
-    /**
-     * 设置主页图片
-     * @param config
-     */
-    private void setupUI(ConfigData config) {
-        if(config.getPoints().isEmpty()) {
-            throw new IllegalStateException("配置文件未包含有效坐标点");
-        }
-
-        //bgImage = loadAssetImage(config.getBaseImage());
-
-        loadAndOverlayImagesFromUrls(config.getBaseImage());
-
-        //container.addView(bgImage);
-
-        // 动态添加坐标点
-        for (Point point : config.getPoints()) {
-            addPointMarker(point);
-        }
-    }
-
-    //添加坐标
-    private void addPointMarker(Point point) {
-        TextView marker = new TextView(this);
-        marker.setText(point.getLabel());
-        marker.setTextColor(Color.RED);
-        marker.setBackgroundResource(R.drawable.marker_bg); // 创建圆形背景的XML
-
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
+        fastJsonConfig.setWriterFeatures(
+                //字段如 vBtn  会被转为 VBtn  处理这样的问题
+                JSONWriter.Feature.FieldBased,
+                //long 转 string 丢失精度问题
+                JSONWriter.Feature.WriteLongAsString,
+                // 保留map空的字段
+                JSONWriter.Feature.WriteMapNullValue,
+                //将List类型的null转成[]
+                JSONWriter.Feature.WriteNullListAsEmpty,
+                //将String类型的null转成""
+                JSONWriter.Feature.WriteNullStringAsEmpty,
+                //将Boolean类型的null转成false
+//                JSONWriter.Feature.WriteNullBooleanAsFalse,
+                //日期格式转换
+                JSONWriter.Feature.PrettyFormat
+                //将空置输出为缺省值，Number类型的null都输出为0，String类型的null输出为""，数组和Collection类型的输出为[]
+//                JSONWriter.Feature.NullAsDefaultValue
         );
-        /*params.leftMargin = (int)(point.getX() * scaleFactorX);
-        params.topMargin = (int)(point.getY() * scaleFactorY);*/
-
-        // 在图片加载后计算缩放比例
-        /*bgImage.post(() -> {
-            scaleFactorX = (float)bgImage.getWidth() / baseImageWidth;
-            scaleFactorY = (float)bgImage.getHeight() / baseImageHeight;
-        });*/
-
-        /*params.leftMargin = dpToPx(point.getX());
-        params.topMargin = dpToPx(point.getY());*/
-        params.leftMargin = point.getX();
-        params.topMargin = point.getY();
-        marker.setLayoutParams(params);
-
-        myrelaLayout.addView(marker);
-
-        // 添加点击事件
-        marker.setOnClickListener(v -> {
-            Toast.makeText(this, point.getLabel(), Toast.LENGTH_SHORT).show();
-        });
-
-        marker.setOnClickListener(v -> {
-            showDetailImage(point);
-            highlightMarker(marker);
-        });
+        return fastJsonConfig;
     }
-
-    private void highlightMarker(View marker) {
-        // 添加选中动画
-        marker.animate()
-                .scaleX(1.2f)
-                .scaleY(1.2f)
-                .setDuration(200)
-                .start();
-
-        // 3秒后恢复原状
-        new Handler().postDelayed(() -> {
-            marker.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .start();
-        }, 2000);
-    }
-
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
-    }
-
-    //预加载图片
-    private void preloadImages() {
-        for (Point point : config.getPoints()) {
-            int resId = getResources().getIdentifier(
-                    point.getDetailImage(),
-                    "drawable",
-                    getPackageName()
-            );
-            if (resId != 0) {
-                Drawable drawable = ResourcesCompat.getDrawable(
-                        getResources(),
-                        resId,
-                        getTheme()
-                );
-                imageCache.put(resId, drawable);
-            }
-        }
-    }
-
-    /**
-     * 加载asset中的图片
-     * @param assetPath 地址
-     */
-    /*private ImageView loadAssetImage(String assetPath) {
-        try {
-            // 获取AssetManager实例
-            AssetManager assetManager = getAssets();
-
-            // 读取图片输入流
-            InputStream inputStream = assetManager.open(assetPath);
-
-            // 转换为Bitmap对象
-            Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
-
-            // 创建动态ImageView
-            ImageView imageView = new ImageView(this);
-            imageView.setImageBitmap(bitmap);
-
-            inputStream.close();
-
-            return imageView;
-        } catch (IOException e) {
-            e.printStackTrace();
-            Toast.makeText(this, "图片加载失败", Toast.LENGTH_SHORT).show();
-        }
-        return null;
-    }*/
-
-    // 从URL加载并叠加图片
-    private void loadAndOverlayImagesFromUrls(String[] imageUrls) {
-        new ImageOverlayTask(container, this).execute(imageUrls);
-    }
-
-    // 异步任务加载网络图片
-    private static class ImageOverlayTask extends AsyncTask<String, Void, Drawable[]> {
-        private final WeakReference<FrameLayout> containerReference;
-        private final WeakReference<AppCompatActivity> activityReference;
-
-        public ImageOverlayTask(FrameLayout container, AppCompatActivity activity) {
-            containerReference = new WeakReference<>(container);
-            activityReference = new WeakReference<>(activity);
-        }
-
-        @Override
-        protected Drawable[] doInBackground(String... urls ) {
-
-
-            Drawable[] drawables = new Drawable[urls.length];
-            AppCompatActivity activity = activityReference.get();
-
-            if (activity == null) {
-                return null;
-            }
-
-            for (int i = 0; i < urls.length; i++) {
-                try {
-                    drawables[i] = Drawable.createFromStream(
-                            assetManager.open(urls[i]), null);
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            return drawables;
-        }
-
-        @Override
-        protected void onPostExecute(Drawable[] result) {
-            FrameLayout container = containerReference.get();
-            AppCompatActivity activity = activityReference.get();
-
-            if (container == null || activity == null || result == null) {
-                return;
-            }
-
-            for (Drawable drawable : result) {
-                if (drawable != null) {
-                    ImageView imageView = new ImageView(activity);
-                    imageView.setLayoutParams(container.getLayoutParams());
-                    imageView.setImageDrawable(drawable);
-                    container.addView(imageView);
-                }
-            }
-        }
-    }
+}

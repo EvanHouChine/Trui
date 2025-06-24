@@ -17,7 +17,9 @@ import androidx.annotation.Nullable;
 import com.truicompany.trui.R;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class DialogForItem extends Dialog {
     private ListView dialog_list;

@@ -1,21 +1,23 @@
 package com.truicompany.trui;
 
-import com.truicompany.trui.model.*;
+import com.alibaba.fastjson2.JSONObject;
+
+import java.util.Map;
 
 public class ConfigApp {
-    public static Configs getInstance() {
+    public static Map<String, Object> getInstance() {
         if (instance == null) {
-            synchronized (Configs.class) {
+            synchronized (Map.class) {
                 if (instance == null) {
-                    instance = new Configs();
+                    instance = new JSONObject();
                 }
             }
         }
         return instance;
     }
-    private static Configs instance;
+    private static Map<String, Object> instance;
 
-    public static void setConfigs(Configs configs) {
+    public static void setConfigs(Map<String, Object> configs) {
         instance = configs;
     }
 }

@@ -61,7 +61,7 @@ public class RemoteControlManager {
      * @return 是否处理了该事件
      */
     public boolean handleKeyEvent(int keyCode, KeyEvent event) {
-        if (event.getAction() == KeyEvent.ACTION_UP) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
             switch (keyCode) {
                 case KEY_UP:
                     listener.onUpPressed();
@@ -91,7 +91,7 @@ public class RemoteControlManager {
                 // 处理功能键区
                 case KEY_CUSTOM_10:
                 case KEY_CUSTOM_11:
-                case KEY_CUSTOM_61:
+                //case KEY_CUSTOM_61:
                 case KEY_CUSTOM_13:
                 case KEY_CUSTOM_14:
                 case KEY_CUSTOM_15:
@@ -116,6 +116,8 @@ public class RemoteControlManager {
                 case KEY_CUSTOM_16:
 
                     ((ExtendedRemoteControlListener) listener).onNumberPressed(keyCode);
+
+                    return true;
                 default:
                     // 处理其他自定义按键
                     if (listener instanceof ExtendedRemoteControlListener) {

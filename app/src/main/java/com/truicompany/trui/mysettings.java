@@ -13,25 +13,25 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.window.OnBackInvokedDispatcher;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.truicompany.trui.model.*;
-import com.truicompany.trui.tools.ConfigLoader;
 import com.truicompany.trui.tools.ConfigSaved;
-import com.truicompany.trui.utils.ConfigDataUtil;
 import com.truicompany.trui.utils.DialogForItem;
 import com.truicompany.trui.utils.LogUtils;
 import com.truicompany.trui.utils.SettingsPermissionUtils;
 
 import java.io.DataOutputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class mysettings extends AppCompatActivity {
     private ListView listView;
-    private Configs configData;
+    private Map<String,Object> configMap;
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,27 +56,24 @@ public class mysettings extends AppCompatActivity {
             }
         }
 
-        // 恢复亮度设置
+        // 恢复亮度配置
         SharedPreferences prefs = getSharedPreferences("display_settings", MODE_PRIVATE);
-        float savedBrightness = prefs.getFloat("brightness", 1.0f);
-        setBrightnessViaSysFS(savedBrightness);
-
-        // 恢复对比度设置
-        float savedContrast = prefs.getFloat("contrast", 1.0f);
-        applySystemContrast(savedContrast);
-
-
+        String brightnessValue = prefs.getString("brightnessValue", "100%");
+        String contrastValue = prefs.getString("contrastValue", "100%");
 
         TextView ld = findViewById(R.id.ld);
         TextView dbd = findViewById(R.id.dbd);
         TextView gzjl = findViewById(R.id.gzjl);
         TextView szzjm = findViewById(R.id.szzjm);
+        TextView orientationTxt = findViewById(R.id.orientationTxt);;
 
-        int orientation = getApplicationContext().getResources().getConfiguration().orientation;
+
         AtomicInteger jl = new AtomicInteger(),
                 pageHome = new AtomicInteger();
 
-        configData = ConfigApp.getInstance();
+        // 从 ConfigApp 获取 Map 类型配置（假设 ConfigApp 已适配）
+        configMap = ConfigApp.getInstance(); // 关键修改：假设 ConfigApp 提供 Map 获取方法
+        ld.setText("->亮度-当前:" + brightnessValue); // 关键修改：通过工具方法获取
         ld.setOnClickListener(v -> {
 
             DialogForItem dialogForItem = new DialogForItem(mysettings.this);
@@ -89,20 +86,24 @@ public class mysettings extends AppCompatActivity {
                 }
             });
             dialogForItem.setListener(sysShare ->{
-                float brightnessValue = 1.0f;
+                int brightness = 10;
                 switch(sysShare) {
-                    case "25%": brightnessValue = 0.25f; break;
-                    case "50%": brightnessValue = 0.5f; break;
-                    case "75%": brightnessValue = 0.75f; break;
-                    case "100%": brightnessValue = 1.0f; break;
+                    case "25%": brightness = 190; break;
+                    case "50%": brightness = 130; break;
+                    case "75%": brightness = 65; break;
+                    case "100%": brightness = 1; break;
                 }
                 // 应用系统亮度设置
-                setBrightnessViaSysFS(brightnessValue);
+                setBrightnessViaSysFS(brightness);
+                ld.setText("->亮度-当前:" + sysShare);
+                prefs.edit().putString("brightnessValue", sysShare).apply();
                 LogUtils.e("亮度设置为: " + sysShare);
             });
             dialogForItem.show();
 
         });
+
+        dbd.setText("->对比度-当前:" + contrastValue); // 关键修改：通过工具方法获取
         dbd.setOnClickListener(v -> {
 
             DialogForItem dialogForItem = new DialogForItem(mysettings.this);
@@ -115,169 +116,216 @@ public class mysettings extends AppCompatActivity {
                 }
             });
             dialogForItem.setListener(sysShare -> {
-                float contrastValue = 1.0f;
+                int contrast = 10;
                 switch(sysShare) {
-                    case "25%": contrastValue = 0.25f; break;
-                    case "50%": contrastValue = 0.5f; break;
-                    case "75%": contrastValue = 0.75f; break;
-                    case "100%": contrastValue = 1.0f; break;
+                    case "25%": contrast = 25; break;
+                    case "50%": contrast = 50; break;
+                    case "75%": contrast = 75; break;
+                    case "100%": contrast = 100; break;
                 }
                 // 应用系统对比度设置
-                applySystemContrast(contrastValue);
+                applySystemContrast(contrast);
+                dbd.setText("->对比度-当前:" + sysShare);
+                prefs.edit().putString("contrastValue", sysShare).apply();
                 LogUtils.e("对比度设置为: " + sysShare);
             });
             dialogForItem.show();
-
         });
 
-        gzjl.setText("->设置工作距离-当前:" + ConfigDataUtil.findMainResolution(configData).getJuliUrl().substring(1) );
+
+        // 设置工作距离（gzjl）
+        gzjl.setText("->设置工作距离-当前:" + getMainResolutionJuliUrl(configMap)); // 关键修改：通过工具方法获取
         gzjl.setOnClickListener(v -> {
-
             DialogForItem dialogForItem = new DialogForItem(mysettings.this);
-            dialogForItem.setData(new ArrayList<>() {
-                {
-                    for (int i = 0; i < configData.getCommonResolutions().size(); i++) {
-                        add(configData.getCommonResolutions().get(i).getJuliUrl().substring(1));
-                    }
-                }
-            });
+            dialogForItem.setData(getResolutionJuliUrlList(configMap)); // 关键修改：通过工具方法生成数据列表
             dialogForItem.setListener(sysShare -> {
-                LogUtils.e(sysShare);
-                // 假设 orientation 表示当前方向（1=竖屏，其他=横屏）
-                for (int i = 0; i < configData.getCommonResolutions().size(); i++) {
-                    CommonResolution resolution = configData.getCommonResolutions().get(i);
-                    String currentJuliUrl = resolution.getJuliUrl().substring(1); // 例如 "/3.7" -> "3.7"
-
-                    // 关键修改1：提取 Orientations 对象并判空
-                    Orientations orientations = resolution.getOrientations();
-                    if (orientations == null) {
-                        LogUtils.e("配置错误：第" + i + "项的 orientations 为空");
-                        continue;
-                    }
-
-                    if (currentJuliUrl.equals(sysShare)) {
-                        // 匹配到目标分辨率：设置对应方向为 true
-                        if (orientation == 1) {
-                            // 关键修改2：竖屏方向判空并设置
-                            Portrait portrait = orientations.getPortrait();
-                            if (portrait != null) {
-                                portrait.setHome(true); // 直接设置为 true（无需检查当前值）
-                                configData.getCommonResolutions().get(i).getOrientations().setPortrait(portrait);
-                            }
-                        } else {
-                            // 横屏方向判空并设置
-                            Portrait landscape = orientations.getLandscape();
-                            if (landscape != null) {
-                                landscape.setHome(true);
-                                configData.getCommonResolutions().get(i).getOrientations().setLandscape(landscape);
-                            }
-                        }
-                    } else {
-                        // 未匹配到目标分辨率：仅设置对应方向为 false（避免影响另一方向）
-                        if (orientation == 1) {
-                            Portrait portrait = orientations.getPortrait();
-                            if (portrait != null) {
-                                portrait.setHome(false); // 仅竖屏设为 false
-                                configData.getCommonResolutions().get(i).getOrientations().setPortrait(portrait);
-                            }
-                        } else {
-                            Portrait landscape = orientations.getLandscape();
-                            if (landscape != null) {
-                                landscape.setHome(false); // 仅横屏设为 false
-                                configData.getCommonResolutions().get(i).getOrientations().setLandscape(landscape);
-                            }
-                        }
-                    }
-                }
-                ConfigApp.setConfigs(configData);
-                // 保存配置
-                if (ConfigSaved.saveConfig(this,configData)) {
-                    LogUtils.e("保存成功" + configData);
-                }else{
+                updateMainResolution(configMap, sysShare); // 关键修改：通过工具方法更新配置
+                if (ConfigSaved.saveConfig(this, configMap)) {
+                    LogUtils.e("保存成功");
+                    gzjl.setText("->设置工作距离-当前:" + sysShare);
+                } else {
                     LogUtils.e("保存失败");
                 }
-                gzjl.setText("->设置工作距离-当前:" + sysShare);
-
-            } );
+            });
             dialogForItem.show();
-
         });
 
 
 
-        szzjm.setText("->设置主界面-当前:"+ ConfigDataUtil.findMainPage(configData).getSubUrl().substring(1));
+        // 设置主界面（szzjm）
+        szzjm.setText("->设置主界面-当前:" + getMainPageType(configMap)); // 关键修改：通过工具方法获取
         szzjm.setOnClickListener(v -> {
             DialogForItem dialogForItem = new DialogForItem(mysettings.this);
-            dialogForItem.setData(new ArrayList<>() {
-                {
-                    for (int i = 0; i < configData.getPages().size(); i++) {
-                        add( configData.getPages().get(i).getSubUrl().substring(1));
-                    }
-                }
-            });
+            dialogForItem.setData(getPageTypeList(configMap)); // 关键修改：通过工具方法生成数据列表
             dialogForItem.setListener(sysShare -> {
-                LogUtils.e(sysShare);
-                // 假设需要设置唯一主页（根据实际需求调整）
-                for (int i = 0; i < configData.getPages().size(); i++) {
-                    // 关键改进1：判空保护，避免 NPE
-                    if (configData.getPages() == null) {
-                        LogUtils.e("pages列表未初始化");
-                        break;
-                    }
-
-                    Page currentPage = configData.getPages().get(i);
-                    if (currentPage == null) {
-                        LogUtils.e("第" + i + "项Page对象为空，跳过");
-                        continue;
-                    }
-
-                    String subUrl = currentPage.getSubUrl();
-                    // 关键改进2：检查 subUrl 有效性
-                    if (subUrl == null || subUrl.isEmpty()) {
-                        LogUtils.e("第" + i + "项subUrl为空，跳过");
-                        currentPage.setHome(false); // 无效页面设为非主页
-                        continue;
-                    }
-
-                    // 关键改进3：避免 substring(1) 越界
-                    if (subUrl.length() < 1) {
-                        LogUtils.e("第" + i + "项subUrl长度不足，跳过");
-                        currentPage.setHome(false);
-                        continue;
-                    }
-
-                    String processedSubUrl = subUrl.substring(1);
-                    boolean isMatch = processedSubUrl.equals(sysShare);
-
-                    // 关键改进4：若需唯一主页，匹配后重置其他页面
-                    currentPage.setHome(isMatch);
-                    configData.getPages().get(i).setHome(isMatch);
-                    // 可选：若需严格唯一主页（匹配到第一个后标记并跳出）
-                    /*if (isMatch) {
-                        LogUtils.d("找到匹配主页：" + subUrl);
-                        // 可选：此处可记录匹配索引，后续循环中重置其他页面为 false
-                    }*/
-                }
-
-                // 保存配置
-                if (ConfigSaved.saveConfig(this,configData)) {
+                updateMainPage(configMap, sysShare); // 关键修改：通过工具方法更新配置
+                if (ConfigSaved.saveConfig(this, configMap)) {
                     LogUtils.e("保存成功");
-                }else{
+                    szzjm.setText("->设置主界面-当前:" + sysShare);
+                } else {
                     LogUtils.e("保存失败");
                 }
-                szzjm.setText("->设置主界面-当前:"+sysShare);
-            } );
+            });
             dialogForItem.show();
-
         });
 
+
+
+        orientationTxt.setText("->设置屏幕方向-当前:" + (getOrientation(configMap) == 1 ? "竖屏" : "横屏")); // 关键修改：通过工具方法获取
+        orientationTxt.setOnClickListener(v -> {
+            DialogForItem dialogForItem = new DialogForItem(mysettings.this);
+            dialogForItem.setData(new ArrayList<String>(){
+                {
+                    add("竖屏");
+                    add("横屏");
+                }
+            }); // 关键修改：通过工具方法生成数据列表
+            dialogForItem.setListener(sysShare -> {
+                updateOrientation(configMap, sysShare); // 关键修改：通过工具方法更新配置
+                if (ConfigSaved.saveConfig(this, configMap)) {
+                    LogUtils.e("保存成功");
+                    orientationTxt.setText("->设置屏幕方向-当前:" + sysShare);
+                }
+            });
+            dialogForItem.show();
+        });
 
 
         f(ld);
         f(dbd);
         f(gzjl);
         f(szzjm);
+        f(orientationTxt);
         ld.requestFocus();
+    }
+
+    private int getOrientation(Map<String, Object> configMap) {
+        return (int) configMap.get("orientation");
+    }
+
+
+    // ------------------------- 新增工具方法（关键修改）-------------------------
+    /**
+     * 获取当前主分辨率的 juliUrl（适配 Map）
+     */
+    private String getMainResolutionJuliUrl(Map<String, Object> configMap) {
+        List<Map<String, Object>> resolutions = (List<Map<String, Object>>) configMap.get("commonResolutions");
+        if (resolutions == null) return "";
+
+        for (Map<String, Object> res : resolutions) {
+            Map<String, Object> orientations = (Map<String, Object>) res.get("orientations");
+            if (orientations == null) continue;
+
+            Map<String, Object> portrait = (Map<String, Object>) orientations.get("portrait");
+            Map<String, Object> landscape = (Map<String, Object>) orientations.get("landscape");
+            if ((portrait != null && Boolean.TRUE.equals(portrait.get("ishome"))) ||
+                    (landscape != null && Boolean.TRUE.equals(landscape.get("ishome")))) {
+                String juliUrl = (String) res.get("juliUrl");
+                return juliUrl != null ? juliUrl.substring(1) : "";
+            }
+        }
+        return "";
+    }
+
+    /**
+     * 获取所有分辨率的 juliUrl 列表（适配 Map）
+     */
+    private ArrayList<String> getResolutionJuliUrlList(Map<String, Object> configMap) {
+        ArrayList<String> list = new ArrayList<>();
+        List<Map<String, Object>> resolutions = (List<Map<String, Object>>) configMap.get("commonResolutions");
+        if (resolutions == null) return list;
+
+        for (Map<String, Object> res : resolutions) {
+            String juliUrl = (String) res.get("juliUrl");
+            if (juliUrl != null) {
+                list.add(juliUrl.substring(1));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * 更新主分辨率配置（适配 Map）
+     */
+    private void updateMainResolution(Map<String, Object> configMap, String targetJuli) {
+        int orientation = getApplicationContext().getResources().getConfiguration().orientation;
+        List<Map<String, Object>> resolutions = (List<Map<String, Object>>) configMap.get("commonResolutions");
+        if (resolutions == null) return;
+
+        for (Map<String, Object> res : resolutions) {
+            String juliUrl = (String) res.get("juliUrl");
+            String currentJuli = juliUrl != null ? juliUrl.substring(1) : "";
+            Map<String, Object> orientations = (Map<String, Object>) res.get("orientations");
+            if (orientations == null) continue;
+
+            // 处理竖屏/横屏方向的 ishome 字段
+            Map<String, Object> directionMap = (orientation == 1)
+                    ? (Map<String, Object>) orientations.get("portrait")
+                    : (Map<String, Object>) orientations.get("landscape");
+
+            if (directionMap != null) {
+                boolean isTarget = currentJuli.equals(targetJuli);
+                directionMap.put("ishome", isTarget); // 关键修改：设置 ishome 字段
+                orientations.put(orientation == 1 ? "portrait" : "landscape", directionMap);
+            }
+        }
+    }
+
+    /**
+     * 获取当前主页面的 pageType（适配 Map）
+     */
+    private String getMainPageType(Map<String, Object> configMap) {
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) configMap.get("pages");
+        if (pages == null) return "";
+
+        for (Map<String, Object> page : pages) {
+            if (Boolean.TRUE.equals(page.get("ishome"))) {
+                String pageType = (String) page.get("pageType");
+                return pageType != null ? pageType : "";
+            }
+        }
+        return "";
+    }
+
+    /**
+     * 获取所有页面的 pageType 列表（适配 Map）
+     */
+    private ArrayList<String> getPageTypeList(Map<String, Object> configMap) {
+        ArrayList<String> list = new ArrayList<>();
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) configMap.get("pages");
+        if (pages == null) return list;
+
+        for (Map<String, Object> page : pages) {
+            String pageType = (String) page.get("pageType");
+            if (pageType != null) {
+                list.add(pageType);
+            }
+        }
+        return list;
+    }
+
+    /**
+     * 更新主页面配置（适配 Map）
+     */
+    private void updateOrientation(Map<String, Object> configMap, String thisOrientation) {
+
+        if (thisOrientation == null) return;
+        configMap.put("orientation", Objects.equals(thisOrientation,"竖屏") ? 1 : 2); // 关键修改：设置 orientation 字段
+    }
+
+    /**
+     * 更新主页面配置（适配 Map）
+     */
+    private void updateMainPage(Map<String, Object> configMap, String targetPageType) {
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) configMap.get("pages");
+        if (pages == null) return;
+
+        for (Map<String, Object> page : pages) {
+            String pageType = (String) page.get("pageType");
+            String currentType = pageType != null ? pageType : "";
+            boolean isTarget = currentType.equals(targetPageType);
+            page.put("ishome", isTarget); // 关键修改：设置 ishome 字段
+        }
     }
 
     private boolean isWindowTokenValid() {
@@ -312,7 +360,7 @@ public class mysettings extends AppCompatActivity {
     @Override
     public void onBackPressed() {
         super.onBackPressed();
-        ConfigApp.setConfigs(configData);
+        ConfigApp.setConfigs(configMap);
         setResult(RESULT_OK);
         finish();
 
@@ -322,66 +370,65 @@ public class mysettings extends AppCompatActivity {
      * 通过sys文件系统设置亮度
      * @param brightness 亮度值(0.0-1.0)
      */
-    private void setBrightnessViaSysFS(float brightness) {
+    private void setBrightnessViaSysFS(int brightness) {
         try {
-            // 计算实际亮度值(0-100)
-            int sysBrightness = (int)(brightness * 100);
-
-            // 直接使用系统权限写入文件
-            Process process = Runtime.getRuntime().exec("su");
-            DataOutputStream os = new DataOutputStream(process.getOutputStream());
-            os.writeBytes("echo " + sysBrightness + " > /sys/class/disp/disp/attr/enhance_bright\n");
-            os.writeBytes("exit\n");
-            os.flush();
-
-            int exitCode = process.waitFor();
-            if (exitCode == 0) {
-                LogUtils.d("通过系统权限设置亮度成功: " + sysBrightness);
-            } else {
-                LogUtils.e("设置亮度失败，退出码: " + exitCode);
+            // 检查是否有修改系统设置的权限（已在 onCreate 中请求）
+            if (!Settings.System.canWrite(this)) {
+                LogUtils.e("无修改系统亮度权限");
+                return;
             }
+
+            // 将自定义亮度值（0-100）转换为系统亮度范围（0-255）
+            int systemBrightness = (int) (brightness * 2.55f); // 100 -> 255, 25 -> 63.75（取整）
+
+            // 通过系统 API 设置亮度
+            Settings.System.putInt(getContentResolver(),
+                    Settings.System.SCREEN_BRIGHTNESS,
+                    systemBrightness);
+
+            LogUtils.d("系统亮度设置成功: " + brightness + "%（对应系统值: " + systemBrightness + "）");
         } catch (Exception e) {
             LogUtils.e("设置亮度失败: " + e.getMessage());
-        }finally {
+        } finally {
+            // 保存自定义亮度值到 SharedPreferences（保持原有逻辑）
             SharedPreferences prefs = getSharedPreferences("display_settings", MODE_PRIVATE);
-            prefs.edit().putFloat("brightness", brightness).apply();
+            prefs.edit().putInt("brightness", brightness).apply();
         }
     }
+
     /**
-     * 应用系统对比度设置
-     *
-     * @param contrast 对比度值，范围为0.0到1.0
+     * 应用系统对比度设置（修正亮度/对比度混淆问题）
+     * @param contrast 自定义对比度值（0-100）
      */
-    private void applySystemContrast(float contrast) {
-        // 检查窗口令牌是否有效 检查窗口是否有效
-        if (!isWindowTokenValid() ) {
+    private void applySystemContrast(int contrast) {
+        if (!isWindowTokenValid()) {
             return;
         }
 
         try {
-            WindowManager.LayoutParams params = getWindow().getAttributes();
-            params.screenBrightness = contrast;
-            getWindow().setAttributes(params);
-
-            // 确保视图树已准备好
+            // 移除错误的亮度设置（原 params.screenBrightness = contrast）
             View rootView = getWindow().getDecorView().getRootView();
             if (rootView != null && rootView.getBackground() != null) {
                 ColorMatrix matrix = new ColorMatrix();
-                float scale = contrast * 2.0f;
-                float[] array = new float[] {
-                        scale, 0, 0, 0, -128*(scale-1),
-                        0, scale, 0, 0, -128*(scale-1),
-                        0, 0, scale, 0, -128*(scale-1),
-                        0, 0, 0, 1, 0
+
+                // 对比度调整逻辑优化：将 0-100 转换为合理的缩放因子（0.5-2.0 为例）
+                float contrastScale = 0.5f + (contrast / 100.0f) * 1.5f; // 0% -> 0.5, 100% -> 2.0
+                float[] contrastArray = new float[] {
+                        contrastScale, 0, 0, 0, -128 * (contrastScale - 1), // 红色通道
+                        0, contrastScale, 0, 0, -128 * (contrastScale - 1), // 绿色通道
+                        0, 0, contrastScale, 0, -128 * (contrastScale - 1), // 蓝色通道
+                        0, 0, 0, 1, 0 // 透明度通道
                 };
-                matrix.set(array);
+                matrix.set(contrastArray);
+
+                // 应用对比度滤镜
                 rootView.getBackground().setColorFilter(new ColorMatrixColorFilter(matrix));
             }
         } catch (Exception e) {
             LogUtils.e("应用对比度失败: " + e.getMessage());
-        }finally {
+        } finally {
             SharedPreferences prefs = getSharedPreferences("display_settings", MODE_PRIVATE);
-            prefs.edit().putFloat("contrast", contrast).apply();
+            prefs.edit().putInt("contrast", contrast).apply(); // 保持存储逻辑一致
         }
     }
 

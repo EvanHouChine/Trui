@@ -12,7 +12,8 @@ android {
         targetSdk 35
         versionCode 1
         versionName "1.0"
-
+        // 添加大内存声明
+        manifestPlaceholders = [largeHeap: "true"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
     }
@@ -70,5 +71,8 @@ dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
     // Jackson 注解库（用于 @JsonProperty 等注解）
     implementation 'com.fasterxml.jackson.core:jackson-annotations:2.15.2'
+
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
 
 }

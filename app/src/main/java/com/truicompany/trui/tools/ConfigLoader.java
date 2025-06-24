@@ -4,9 +4,10 @@ import android.content.Context;
 import android.content.res.AssetManager;
 import android.os.Environment;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
-import com.truicompany.trui.model.*;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONReader;
+import com.alibaba.fastjson.parser.Feature;
+import com.alibaba.fastjson.JSONObject;
 import com.truicompany.trui.utils.LogUtils;
 
 import java.io.BufferedReader;
@@ -17,6 +18,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
 
 public class ConfigLoader {
     private static final String CONFIG_FILE_NAME = "config.json";
@@ -28,13 +31,13 @@ public class ConfigLoader {
      * @param context 应用上下文，用于访问 assets 目录。
      * @return 解析成功返回 ConfigData 对象，失败返回 null。
      */
-    public static Configs loadConfig(Context context) {
+    public static Map<String, Object> loadConfig(Context context) {
         File configDir = new File(Environment.getExternalStorageDirectory(), "trui"); // 更安全的路径拼接
         File configFile = new File(configDir, CONFIG_FILE_NAME);
         LogUtils.d("ConfigLoader", "尝试加载配置文件: " + configFile.getAbsolutePath() + " 存在状态: " + configFile.exists());
 
         for (int retryCount = 0; retryCount < MAX_RETRY; retryCount++) {
-            try (InputStream is = new FileInputStream(configFile);
+            try (InputStream is = new FileInputStream(configFile);//context.getAssets().open(CONFIG_FILE_NAME);
                  BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
                 StringBuilder sb = new StringBuilder();
@@ -42,10 +45,15 @@ public class ConfigLoader {
                 while ((line = reader.readLine()) != null) {
                     sb.append(line);
                 }
-                LogUtils.d("ConfigLoader", "配置文件内容: " + sb);
-                JSONObject jsonObject = JSON.parseObject(sb.toString());
-                Configs configData = jsonObject.toJavaObject(Configs.class);
-                return configData; // 使用Fastjson解析
+
+                // 修改日志输出方式，直接输出字符串内容
+                LogUtils.d("ConfigLoader", "配置文件内容: " + sb.toString());
+
+                // 添加Fastjson的解析配置
+                return JSONObject.parseObject(
+                        sb.toString(),
+                        Feature.AllowUnQuotedFieldNames
+                );
 
             } catch (IOException e) {
                 LogUtils.e("ConfigLoader", "第" + (retryCount + 1) + "次加载失败: " + e.getMessage());

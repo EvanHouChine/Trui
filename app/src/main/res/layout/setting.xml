@@ -60,6 +60,18 @@
                 android:textColor="#fff"
                 android:textSize="28sp" />
 
+            <TextView
+                android:id="@+id/orientationTxt"
+                android:layout_width="match_parent"
+                android:layout_height="70dp"
+                android:gravity="center_vertical"
+                android:layout_marginTop="20dp"
+                android:text="设置横竖屏"
+                android:background="@drawable/click_brod_white"
+                android:paddingLeft="30dp"
+                android:textColor="#fff"
+                android:textSize="28sp" />
+
 
         </LinearLayout>
 
