@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.KeyEvent;
 
 import com.truicompany.trui.utils.LogUtils;
+import org.json.JSONException;
 
 public class RemoteControlManager {
     private final Context context;
@@ -14,40 +15,121 @@ public class RemoteControlManager {
     public static final int KEY_DOWN = 20;  // 下
     public static final int KEY_LEFT = 21;  // 左
     public static final int KEY_RIGHT = 22; // 右
-    public static final int KEY_ENTER = 66; // 确定
+    public static final int KEY_ENTER = 23; // 确定
     public static final int KEY_BACK = 4;   // 返回
-    public static final int KEY_MENU = 9;   // 菜单
-    public static final int KEY_RESET = 111; // 重置
 
-    // 功能键区
-    public static final int KEY_CUSTOM_10 = 10;
-    public static final int KEY_CUSTOM_11 = 11;
-    public static final int KEY_CUSTOM_61 = 61;
-    public static final int KEY_CUSTOM_13 = 13;
-    public static final int KEY_CUSTOM_14 = 14;
-    public static final int KEY_CUSTOM_15 = 15;
-    public static final int KEY_CUSTOM_45 = 45;
-    public static final int KEY_CUSTOM_51 = 51;
-    public static final int KEY_CUSTOM_33 = 33;
-    public static final int KEY_CUSTOM_43 = 43;
-    public static final int KEY_CUSTOM_44 = 44;
-    public static final int KEY_CUSTOM_113 = 113;
+    /***
+     * 目录（菜单）
+     */
+    public static final int KEYCODE_SFUN_1 = 321;
+    /***
+     * 字母
+     */
+    public static final int KEYCODE_SFUN_2 = 322;
+    /***
+     * 数字
+     */
+    public static final int KEYCODE_SFUN_3 = 323;
+    /***
+     *设置
+     */
+    public static final int KEYCODE_SFUN_4 = 324;
+    /***
+     * C
+     */
+    public static final int KEYCODE_SFUN_5 = 325;
+    /***
+     * E
+     */
+    public static final int KEYCODE_SFUN_6 = 326;
+    /***
+     * 卡通/儿童
+     */
+    public static final int KEYCODE_SFUN_7 = 327;
+    /***
+     * 散光
+     */
+    public static final int KEYCODE_SFUN_8 = 328;
+    /***
+     * 蜂窝
+     */
+    public static final int KEYCODE_SFUN_9 = 329;
+    /***
+     * 红绿
+     */
+    public static final int KEYCODE_SFUN_10 = 330;
+    /***
+     * 四点
+     */
+    public static final int KEYCODE_SFUN_11 = 331;
+    /***
+     * 十字环形
+     */
+    public static final int KEYCODE_SFUN_12 = 332;
+    /***
+     * 马氏杆
+     */
+    public static final int KEYCODE_SFUN_13 = 333;
+    /***
+     * 横屏- 横三排/竖屏- 竖一排   合并 图片不对需要重新整合(图片不对）
+     */
+    public static final int KEYCODE_SFUN_14 = 334;
+    /***
+     * 单图
+     */
+    public static final int KEYCODE_SFUN_15 = 335;
+    /***
+     * ---- 合并
+     */
+    public static final int KEYCODE_SFUN_16 = 336;
+    /***
+     * 双十
+     */
+    public static final int KEYCODE_SFUN_17 = 337;
+    /***
+     * 十字
+     */
+    public static final int KEYCODE_SFUN_18 = 338;
+    /***
+     * 门
+     */
+    public static final int KEYCODE_SFUN_19 = 339;
+    /***
+     * 平行
+     */
+    public static final int KEYCODE_SFUN_20 = 340;
+    /***
+     * 设置背景红绿色
+     */
+    public static final int KEYCODE_SFUN_21 = 341;
+    /***
+     * 新天乐
+     */
+    public static final int KEYCODE_SFUN_22 = 342;
+    /***
+     * 对比度 --- 暂无
+     */
+    public static final int KEYCODE_SFUN_23 = 343;
+    /***
+     * 色盲
+     */
+    public static final int KEYCODE_SFUN_24 = 344;
+    /***
+     * 屏保 ---- 暂无
+     */
+    public static final int KEYCODE_SFUN_25 = 345;
+    /***
+     * 3D
+     */
+    public static final int KEYCODE_SFUN_26 = 346;
+    /***
+     *  ----
+     */
+    public static final int KEYCODE_SFUN_27 = 347;
 
-    //public static final int KEY_CUSTOM_133 = 113;  13重复回车了
-    public static final int KEY_CUSTOM_72 = 72;
-    public static final int KEY_CUSTOM_29 = 29;
-    public static final int KEY_CUSTOM_47 = 47;
-    public static final int KEY_CUSTOM_32 = 32;
-    public static final int KEY_CUSTOM_34 = 34;
-    public static final int KEY_CUSTOM_35 = 35;
-    public static final int KEY_CUSTOM_36 = 36;
 
-    public static final int KEY_CUSTOM_74 = 74;
-    public static final int KEY_CUSTOM_40 = 40;
-    public static final int KEY_CUSTOM_39 = 39;
-    public static final int KEY_CUSTOM_75 = 75;
-    public static final int KEY_CUSTOM_68 = 68;
-    public static final int KEY_CUSTOM_16 = 16;
+
+    // ... 其他自定义按键常量
 
     public RemoteControlManager(Context context, RemoteControlListener listener) {
         this.context = context;
@@ -61,6 +143,7 @@ public class RemoteControlManager {
      * @return 是否处理了该事件
      */
     public boolean handleKeyEvent(int keyCode, KeyEvent event) {
+        LogUtils.d("按键事件：" + keyCode);
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             switch (keyCode) {
                 case KEY_UP:
@@ -81,48 +164,19 @@ public class RemoteControlManager {
                 case KEY_BACK:
                     listener.onBackPressed();
                     return true;
-                case KEY_MENU:
-                    listener.onMenuPressed();
-                    return true;
-                case KEY_RESET:
+                case 0:
                     listener.onResetPressed();
                     LogUtils.d("重置");
                     return true;
-                // 处理功能键区
-                case KEY_CUSTOM_10:
-                case KEY_CUSTOM_11:
-                //case KEY_CUSTOM_61:
-                case KEY_CUSTOM_13:
-                case KEY_CUSTOM_14:
-                case KEY_CUSTOM_15:
-                case KEY_CUSTOM_45:
-                case KEY_CUSTOM_51:
-                case KEY_CUSTOM_33:
-                case KEY_CUSTOM_43:
-                case KEY_CUSTOM_44:
-                case KEY_CUSTOM_113:
-                case KEY_CUSTOM_72:
-                case KEY_CUSTOM_29:
-                case KEY_CUSTOM_47:
-                case KEY_CUSTOM_32:
-                case KEY_CUSTOM_34:
-                case KEY_CUSTOM_35:
-                case KEY_CUSTOM_36:
-                case KEY_CUSTOM_74:
-                case KEY_CUSTOM_40:
-                case KEY_CUSTOM_39:
-                case KEY_CUSTOM_75:
-                case KEY_CUSTOM_68:
-                case KEY_CUSTOM_16:
-
-                    ((ExtendedRemoteControlListener) listener).onNumberPressed(keyCode);
-
-                    return true;
                 default:
+                    try {
+                        if (listener instanceof ExtendedRemoteControlListener) {
+                            ((ExtendedRemoteControlListener) listener).onNumberPressed(keyCode);
+                            return true;
+                        }
+                    }catch (Exception e){}
                     // 处理其他自定义按键
-                    if (listener instanceof ExtendedRemoteControlListener) {
-                        return ((ExtendedRemoteControlListener) listener).onCustomKeyPressed(keyCode);
-                    }
+
                     return false;
             }
         }
@@ -151,7 +205,7 @@ public class RemoteControlManager {
      * 扩展遥控器事件监听接口（处理更多按键）
      */
     public interface ExtendedRemoteControlListener extends RemoteControlListener {
-        void onNumberPressed(int number);
+        void onNumberPressed(int number) throws JSONException;
         boolean onCustomKeyPressed(int keyCode);
     }
 }

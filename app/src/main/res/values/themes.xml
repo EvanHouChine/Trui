@@ -40,6 +40,16 @@
     </style>
 
     <!-- ActionSheet进出动画 -->
+    // ... existing code ...
+    <style name="Theme.Trui.NoActionBar" parent="Theme.Trui">
+        <!-- 隐藏标题栏 -->
+        <item name="windowNoTitle">true</item>
+        <!-- 隐藏ActionBar -->
+        <item name="windowActionBar">false</item>
+        <!-- 可选：设置全屏显示 -->
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    // ... existing code ...
 
 
 </resources>

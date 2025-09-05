@@ -1,27 +1,37 @@
 plugins {
-    alias(libs.plugins.android.application)
+    id 'com.android.application'
 }
 
 android {
     namespace 'com.truicompany.trui'
-    compileSdk 35
+    compileSdk 34
 
     defaultConfig {
         applicationId "com.truicompany.trui"
-        minSdk 28
-        targetSdk 35
+        minSdk 29
+        targetSdk 34
         versionCode 1
-        versionName "1.0"
+        versionName "1.1"
         // 添加大内存声明
         manifestPlaceholders = [largeHeap: "true"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
+        // 启用硬件加速
+        //android.hardwareAccelerated = true
+        // 启用Skia渲染引擎
+        renderscriptTargetApi = 21
+        renderscriptSupportModeEnabled = true
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            manifestPlaceholders = [enable_hardware_accel: "true"]
+        }
+
+        debug {
+            manifestPlaceholders = [enable_hardware_accel: "true"]
         }
     }
     compileOptions {
@@ -30,13 +40,13 @@ android {
     }
     signingConfigs {
         debug {
-            storeFile file('C:\\Users\\WW\\StudioProjects\\truicode\\app\\sing\\trui.jks')
+            storeFile file('E:\\java_workspace\\truicode\\app\\sing\\trui.jks')
             storePassword '123456'
             keyAlias 'trui'
             keyPassword '123456'
         }
         release {
-            storeFile file('C:\\Users\\WW\\StudioProjects\\truicode\\app\\sing\\trui.jks')
+            storeFile file('E:\\java_workspace\\truicode\\app\\sing\\trui.jks')
             storePassword '123456'
             keyAlias 'trui'
             keyPassword '123456'
@@ -50,6 +60,7 @@ dependencies {
     implementation libs.material
     implementation libs.activity
     implementation libs.constraintlayout
+    implementation libs.cronet.embedded
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core

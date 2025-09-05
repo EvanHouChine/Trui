@@ -1,31 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/container"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <RelativeLayout
-        android:id="@+id/myrelaLayout"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+             android:layout_width="match_parent"
+             android:layout_height="match_parent">
+    <LinearLayout
+        android:id="@+id/lin_hp"
+        android:visibility="visible"
+        android:orientation="horizontal"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"/>
+        android:layout_height="match_parent">
+        <LinearLayout
+            android:background="#d00000"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"/>
+        <LinearLayout
+            android:background="#008c00"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"/>
+    </LinearLayout>
+
+
+
+    <ImageView
+            android:id="@+id/loadimgs"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+
     <ImageView
         android:id="@+id/myhands"
-        android:src="@drawable/map_hand"
-        android:layout_width="40px"
-        android:layout_height="40px"/>
+        android:layout_width="20dp"
+        android:layout_height="24dp"
+        android:src="@drawable/map_hand" />
+
     <ImageView
         android:id="@+id/bigimgs"
-        android:background="#888"
-        android:visibility="gone"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"/>
-
-    <Button
-        android:id="@+id/btn1"
-        android:visibility="gone"
-        android:layout_width="200dp"
-        android:layout_height="200dp"
-        android:layout_alignParentRight="true"/>
+        android:layout_height="match_parent"
+        android:background="#888"
+        android:visibility="gone" />
 
 </RelativeLayout>

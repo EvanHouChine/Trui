@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="ExtraTranslation">
+    <string name="app_name">瞳鋭</string>
+    <string name="language_option">语言设置：</string>
+    <string name="language_option_english">英语</string>
+    <string name="language_option_chinese">中文</string>
+    <string name="brightness" >亮度：</string>
+    <string name="contrast">对比度：</string>
+    <string name="work_distance">筛查距离：</string>
+    <string name="main_page">主界面：</string>
+    <string name="orientation">屏幕方向：</string>
+    <string name="app_exit">退出应用</string>
+    <string name="current">当前</string>
+    <string name="exit_title">退出</string>
+    <string name="exit_message">是否退出应用？</string>
+    <string name="confirm">确定</string>
+    <string name="cancel">取消</string>
+    <string name="portrait">竖屏</string>
+    <string name="landscape">横屏</string>
+    <string name="input_file">导入配置</string>
+    <string name="input_msg">文件导入将会覆盖现有的内置文件，请先备份！</string>
+</resources>

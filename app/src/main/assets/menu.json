@@ -1,0 +1,77 @@
+{
+  "landscape_menu": {
+    "standColum": [7,7,7,7],
+    "points": [
+      {"x": 165, "y": 235,"clickUrl": "/0.1/1.png"},
+      {"x": 426, "y": 235,"clickUrl": "/0.1/1.png"},
+      {"x": 690, "y": 235,"clickUrl": "/0.1/1.png"},
+      {"x": 955, "y": 235,"clickUrl": "/0.1/1.png"},
+      {"x": 1210, "y": 235,"clickUrl": "/0.1/1.png"},
+      {"x": 1475, "y": 235,"clickUrl": "/0.1/1.png"},
+      {"x": 1735, "y": 235,"clickUrl": "/0.1/1.png"},
+
+      {"x": 165, "y": 495,"clickUrl": "/0.1/1.png"},
+      {"x": 426, "y": 495,"clickUrl": "/0.1/1.png"},
+      {"x": 690, "y": 495,"clickUrl": "/0.1/1.png"},
+      {"x": 955, "y": 495,"clickUrl": "/0.1/1.png"},
+      {"x": 1210, "y": 495,"clickUrl": "/0.1/1.png"},
+      {"x": 1475, "y": 495,"clickUrl": "/0.1/1.png"},
+      {"x": 1735, "y": 495,"clickUrl": "/0.1/1.png"},
+
+      {"x": 165, "y": 750,"clickUrl": "/0.1/1.png"},
+      {"x": 426, "y": 750,"clickUrl": "/0.1/1.png"},
+      {"x": 690, "y": 750,"clickUrl": "/0.1/1.png"},
+      {"x": 955, "y": 750,"clickUrl": "/0.1/1.png"},
+      {"x": 1210, "y": 750,"clickUrl": "/0.1/1.png"},
+      {"x": 1475, "y": 750,"clickUrl": "/0.1/1.png"},
+      {"x": 1735, "y": 750,"clickUrl": "/0.1/1.png"},
+
+      {"x": 165, "y": 1010,"clickUrl": "/0.1/1.png"},
+      {"x": 426, "y": 1010,"clickUrl": "/0.1/1.png"},
+      {"x": 690, "y": 1010,"clickUrl": "/0.1/1.png"},
+      {"x": 955, "y": 1010,"clickUrl": "/0.1/1.png"},
+      {"x": 1210, "y": 1010,"clickUrl": "/0.1/1.png"},
+      {"x": 1475, "y": 1010,"clickUrl": "/0.1/1.png"},
+      {"x": 1735, "y": 1010,"clickUrl": "/0.1/1.png"}
+    ]
+  },
+  "portrait_menu": {
+    "standColum": [4,4,4,4,4,4,4],
+    "points": [
+      {"x": 135, "y": 300,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 300,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 300,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 300,"clickUrl": "/0.1/1.png"},
+
+      {"x": 135, "y": 550,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 550,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 550,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 550,"clickUrl": "/0.1/1.png"},
+
+      {"x": 135, "y": 810,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 810,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 810,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 810,"clickUrl": "/0.1/1.png"},
+
+      {"x": 135, "y": 1070,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 1070,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 1070,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 1070,"clickUrl": "/0.1/1.png"},
+
+      {"x": 135, "y": 1350,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 1350,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 1350,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 1350,"clickUrl": "/0.1/1.png"},
+
+      {"x": 135, "y": 1600,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 1600,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 1600,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 1600,"clickUrl": "/0.1/1.png"},
+
+      {"x": 135, "y": 1860,"clickUrl": "/0.1/1.png"},
+      {"x": 405, "y": 1860,"clickUrl": "/0.1/1.png"},
+      {"x": 650, "y": 1860,"clickUrl": "/0.1/1.png"},
+      {"x": 920, "y": 1860,"clickUrl": "/0.1/1.png"}
+    ]
+  }
+}

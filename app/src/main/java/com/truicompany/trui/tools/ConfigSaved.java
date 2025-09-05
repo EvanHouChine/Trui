@@ -17,7 +17,7 @@ import java.io.OutputStreamWriter;
 import java.util.Map;
 
 public class ConfigSaved {
-    private static final String CONFIG_FILE_NAME = "config.json";
+    private static final String CONFIG_FILE_NAME = "config21.5.json";
 
     /**
      * 保存配置到应用私有外部存储目录（无需存储权限）
@@ -25,23 +25,23 @@ public class ConfigSaved {
      * @param configMap 要保存的配置数据Map
      * @return 保存成功返回 true
      */
-    public static boolean saveConfig(Context context, Map<String, Object> configMap) {  // 关键修改：参数类型调整
+    public static boolean saveConfig(Context context, String json) {  // 关键修改：参数类型调整
         // 参数校验（新增Map空值校验）
-        if (context == null || configMap == null || configMap.isEmpty()) {  // 新增Map空值校验
+        if (context == null || json == null || json.isEmpty()) {  // 新增Map空值校验
             LogUtils.e("ConfigSaved", "saveConfig失败：参数为空或Map为空");
             return false;
         }
 
-        try (FileOutputStream fos = new FileOutputStream(new File(Environment.getExternalStorageDirectory()+"/trui", CONFIG_FILE_NAME));
+        try (FileOutputStream fos = new FileOutputStream(new File(context.getExternalFilesDir(null), "/trui/"+CONFIG_FILE_NAME));
              BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(fos))){
 
             // 显式捕获 Fastjson 序列化异常（Map直接序列化）
-            String jsonStr = JSONObject.toJSONString(configMap,  // 关键修改：序列化Map对象
-                    JSONWriter.Feature.PrettyFormat,
-                    JSONWriter.Feature.WriteMapNullValue);
+//            String jsonStr = JSONObject.toJSONString(configMap,  // 关键修改：序列化Map对象
+//                    JSONWriter.Feature.PrettyFormat,
+//                    JSONWriter.Feature.WriteMapNullValue);
 
-            LogUtils.d("ConfigSaved", "保存的配置内容: " + jsonStr);
-            bw.write(jsonStr);
+            //LogUtils.d("ConfigSaved", "保存的配置内容: " + jsonStr);
+            bw.write(json);
             bw.flush();
             return true;
 
