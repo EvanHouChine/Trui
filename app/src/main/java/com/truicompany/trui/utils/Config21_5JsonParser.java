@@ -10,12 +10,10 @@ import com.alibaba.fastjson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+
 import lombok.Getter;
 import lombok.Setter;
-import lombok.val;
 
 public class Config21_5JsonParser {
 
@@ -53,7 +51,7 @@ public class Config21_5JsonParser {
         String baseJson = loadJsonFromAssets(context);
         //sLog.e("Config21_5JsonParser", "init: " + baseJson);
         this.configJson = JSONObject.parseObject(baseJson);
-
+        Log.e("ConfigLoader", "init: " + configJson);
     }
 
     /**
@@ -64,13 +62,14 @@ public class Config21_5JsonParser {
      * @throws IOException 读取文件时发生错误
      */
     private String loadJsonFromAssets(Context context){
+
         String config21 = (String) SharedPreferencesUtil.getData("config21", "");
         if(config21.length() > 30){
             return config21;
         }
         AssetManager assetManager = context.getAssets();
         try (
-                InputStream in = assetManager.open("config21.5.json");
+                InputStream in = assetManager.open("TTT/config21.5.json");
                 BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
         {
             StringBuilder sb = new StringBuilder();
@@ -78,6 +77,7 @@ public class Config21_5JsonParser {
             while ((line = reader.readLine()) != null) {
                 sb.append(line);
             }
+            Log.e("ConfigLoader", "重置配置文件失败: " + sb);
             return sb.toString();
         } catch (IOException e) {
             Log.e("ConfigLoader", "重置配置文件失败: " + e.getMessage());
@@ -163,7 +163,7 @@ public class Config21_5JsonParser {
 
     public String getBigUrlE() {
         //\trui\portrait\5.5米\对比度\0.1
-        return getBaseUrl() + oritaions  + getMeters()+  "对比度/";
+        return getBaseUrl() + oritaions  + getMeters()+  "对比度";
     }
 
     public String getBigUrlPage3() {

@@ -39,17 +39,18 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     signingConfigs {
-        debug {
-            storeFile file('E:\\java_workspace\\truicode\\app\\sing\\trui.jks')
-            storePassword '123456'
-            keyAlias 'trui'
-            keyPassword '123456'
-        }
         release {
-            storeFile file('E:\\java_workspace\\truicode\\app\\sing\\trui.jks')
-            storePassword '123456'
-            keyAlias 'trui'
-            keyPassword '123456'
+            storeFile file("../app/sing/platform.keystore")
+            storePassword 'android'
+            keyAlias 'platform'
+            keyPassword 'android'
+        }
+
+        debug {
+            storeFile file("../app/sing/platform.keystore")
+            storePassword 'android'
+            keyAlias 'platform'
+            keyPassword 'android'
         }
     }
 }

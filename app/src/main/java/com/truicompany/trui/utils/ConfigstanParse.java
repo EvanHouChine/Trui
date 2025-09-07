@@ -54,8 +54,8 @@ public class ConfigstanParse {
     private String loadJsonFromAssets(Context context){
         AssetManager assetManager = context.getAssets();
         try (
-             InputStream in = assetManager.open("standard4ico.json");
-             BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
+                InputStream in = assetManager.open("TTT/standard4ico.json");
+                BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)))
          {
              StringBuilder sb = new StringBuilder();
              String line;

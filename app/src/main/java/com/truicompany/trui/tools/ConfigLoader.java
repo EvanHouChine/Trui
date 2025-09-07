@@ -2,24 +2,16 @@ package com.truicompany.trui.tools;
 
 import android.content.Context;
 import android.content.res.AssetManager;
-import android.os.Environment;
 
-import com.alibaba.fastjson.parser.Feature;
-import com.alibaba.fastjson.JSONObject;
 import com.truicompany.trui.utils.LogUtils;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 public class ConfigLoader {
-    private static final String CONFIG_FILE_NAME = "config21.5.json";
+    private static final String CONFIG_FILE_NAME = "TTT/config21.5.json";
     private static final int MAX_RETRY = 3;
     private static final long RETRY_DELAY = 1000;
 
@@ -34,7 +26,7 @@ public class ConfigLoader {
         if (!appExternalDir.exists()) {
             appExternalDir.mkdirs(); // 创建目录（需确保权限已授予）
         }
-        File configFile = new File(appExternalDir, "config21.5.json");
+        File configFile = new File(appExternalDir, "TTT/config21.5.json");
         LogUtils.d("ConfigLoader", "尝试加载配置文件: " + configFile.getAbsolutePath() + " 存在状态: " + configFile.exists());
         return configFile;
         /*for (int retryCount = 0; retryCount < MAX_RETRY; retryCount++) {

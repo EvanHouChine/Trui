@@ -1,11 +1,8 @@
 package com.truicompany.trui.tools;
 
 import android.content.Context;
-import android.os.Environment;
 
 import com.alibaba.fastjson2.JSONException;
-import com.alibaba.fastjson2.JSONObject;
-import com.alibaba.fastjson2.JSONWriter;
 
 import com.truicompany.trui.utils.LogUtils;
 
@@ -14,10 +11,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
-import java.util.Map;
 
 public class ConfigSaved {
-    private static final String CONFIG_FILE_NAME = "config21.5.json";
+    private static final String CONFIG_FILE_NAME = "TTT/config21.5.json";
 
     /**
      * 保存配置到应用私有外部存储目录（无需存储权限）

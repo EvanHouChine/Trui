@@ -34,10 +34,7 @@ import org.json.JSONException;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -48,7 +45,7 @@ import static com.truicompany.trui.controlls.RemoteControlManager.*;
  * 实现了 RemoteControlManager.RemoteControlListener 和 RemoteControlManager.ExtendedRemoteControlListener 接口，
  * 用于处理遥控器的按键事件。
  */
-public class MainActivity extends AppCompatActivity implements RemoteControlManager.RemoteControlListener, RemoteControlManager.ExtendedRemoteControlListener {
+public class MainActivity extends AppCompatActivity implements RemoteControlListener, ExtendedRemoteControlListener {
     private static final long TOAST_INTERVAL = 2000;
     private static final int REQUEST_CODE_SETTINGS = 1001;
     private static long lastToastTime = 0;
@@ -62,6 +59,26 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
     private int minIndex = 0;
     private LinearLayout lin_hp;
     private String TextOritations = "landscape/";
+    private boolean isEDbd = false;
+
+    private List<String> out_list = new ArrayList<>();
+    private List<String> in_list = new ArrayList<>();
+
+    private int UP_Down_Size = 0;
+    private int Left_Right_Size = 0;
+
+    private String Dbd_SOn = "";
+
+    private int index_Out = 0;
+    private int index_In = 0;
+
+    private String nowComon = "";
+
+    private String nowComonE = "";
+    private String Out_nowComon = "";
+
+    private String Edbd_Click = "0.1";
+
 
 
 
@@ -290,6 +307,12 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
                 hand.setLayoutParams(params);
             }
         });
+
+        if(isEDbd){
+            //保存当前指向坐标
+            Edbd_Click = point.getString("clickUrl").split("/")[1];
+            Log.e("clickUrl", Edbd_Click);
+        }
     }
 
 
@@ -306,17 +329,9 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
             intent.putExtra("common",clickUrl);
             startActivity(intent);
         }else {
-            Bitmap bitmap ;
-            if(Config21_5JsonParser.getInstance().getMain().equals("E/")){
-                String bgUrl = Config21_5JsonParser.getInstance().getBigUrlE();
-                String[] split = clickUrl.split("/");
 
-                String locations = getExternalFilesDir(null) + bgUrl + split[1];
-
-            }else {
-                String bgUrl = Config21_5JsonParser.getInstance().getBigUrl();
-                bitmap = BitmapFactory.decodeFile(getExternalFilesDir(null) + bgUrl + clickUrl);
-            }
+            String   bgUrl = Config21_5JsonParser.getInstance().getBigUrl();
+            Bitmap bitmap = BitmapFactory.decodeFile(getExternalFilesDir(null) + bgUrl + clickUrl);
 
             LogUtils.e("loadBigImage: " + bgUrl + clickUrl);
 
@@ -343,6 +358,12 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
      */
     @Override
     public void onUpPressed() {
+        if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
+            getE_Dbd_UpDown(true);
+            return;
+        }
+
+
         if (!points.isEmpty()) {
             JSONObject newPoint = setCurrentPoint(currentIndex, KEY_UP);
             updateHands(newPoint);
@@ -357,6 +378,12 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
      */
     @Override
     public void onDownPressed() {
+        if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
+            getE_Dbd_UpDown(false);
+            return;
+        }
+
+
         if (!points.isEmpty()) {
             JSONObject newPoint = setCurrentPoint(currentIndex, KEY_DOWN);
             updateHands(newPoint);
@@ -379,6 +406,12 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
      */
     @Override
     public void onLeftPressed() {
+            if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
+            getE_Dbd_Son_Left(true);
+            return;
+        }
+
+
         if (!points.isEmpty()) {
             JSONObject newPoint = setCurrentPoint(currentIndex, KEY_LEFT);
             updateHands(newPoint);
@@ -393,6 +426,11 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
      */
     @Override
     public void onRightPressed() {
+            if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
+            getE_Dbd_Son_Left(false);
+            return;
+        }
+
         if (!points.isEmpty()) {
             JSONObject newPoint = setCurrentPoint(currentIndex, KEY_RIGHT);
             updateHands(newPoint);
@@ -415,6 +453,19 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
      */
     @Override
     public void onEnterPressed() {
+
+        if(isEDbd){
+
+            zhixiang_inedx(Edbd_Click);
+
+            if (bigimgs.getVisibility() == View.GONE) {
+                bigimgs.setVisibility(View.VISIBLE);
+            }
+
+            return;
+        }
+
+
         if (bigimgs.getVisibility() == View.GONE) {
             loadBigImage();
 
@@ -463,19 +514,25 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
  "----"},
                  */
                 Log.e("tag","onActivityResult"+Config21_5JsonParser.getInstance().getMain());
+                isEDbd = true;
                 switch (Config21_5JsonParser.getInstance().getMain()){
                     case "E/":
+                    case "E":
+                        currentIndex = 0;
+                        getE_Dbd();
+                        loadConfiguration();
+                        loadImagesAsync();
+                        break;
                     case "儿童/":
                     case "C/":
                     case "英文/":
                     case "数字/":
-                    case "E":
                     case "儿童":
                     case "C":
                     case "英文":
                     case "数字":
                         currentIndex = 0;
-                        Log.e("tag","11");
+                        loadConfiguration();
                         loadImagesAsync();
                         break;
                     case "----":
@@ -506,7 +563,7 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
             }
         }
 
-
+        isEDbd =false;
         switch (number){
 
             case KEYCODE_SFUN_21 : showRed();break;
@@ -515,13 +572,21 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
             case KEYCODE_SFUN_16: startPage2(); break;//没设置 暂时不知道是什么
             case KEYCODE_SFUN_27 : startMeun(2); break;
 
+            case KEYCODE_SFUN_6 :
+                Config21_5JsonParser.getInstance().setMain(ConfigstanParse.getInstance().getKeyMeunsStr(number));
+                currentIndex = 0;
+                loadConfiguration();
+                getE_Dbd();
+                loadImagesAsync();
+                break;
 
             case KEYCODE_SFUN_2 :
             case KEYCODE_SFUN_3 :
             case KEYCODE_SFUN_5 :
-            case KEYCODE_SFUN_6 :
+
             case KEYCODE_SFUN_7 :
                 Config21_5JsonParser.getInstance().setMain(ConfigstanParse.getInstance().getKeyMeunsStr(number));
+                loadConfiguration();
                 loadImagesAsync();
                 break;
             case KEYCODE_SFUN_1:
@@ -609,14 +674,11 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
         updateMaxIndex();
 
 
-        points =  Config21_5JsonParser.getInstance().getPointsFromResolution();
-        String common = Config21_5JsonParser.getInstance().getCommonUrl();
-        Log.e("MainActivity", "通用图路径: " + common);
-        Bitmap bitmap = BitmapFactory.decodeFile(getExternalFilesDir(null) +common);
+        Bitmap bitmap = BitmapFactory.decodeFile(getExternalFilesDir(null) +nowComon);
         if(bitmap ==null)return;
         if(TextOritations.equals("portrait/")){
             // 旋转Bitmap -90度
-            Bitmap processedBitmap = ImageProcessor.processImage(this,90, getExternalFilesDir(null) +common);
+            Bitmap processedBitmap = ImageProcessor.processImage(this,90, getExternalFilesDir(null) +nowComon);
             if (processedBitmap != null) {
                 addImageToLayout(processedBitmap);
             }
@@ -660,6 +722,16 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
             throw new RuntimeException(e);
         }
         SharedPreferencesUtil.putData("config", Config21_5JsonParser.getInstance().getConfigJson());
+
+        if(Config21_5JsonParser.getInstance().getMain().equals("E/")){
+            getE_Dbd();
+        }
+
+        nowComon = Config21_5JsonParser.getInstance().getCommonUrl();
+        points =  Config21_5JsonParser.getInstance().getPointsFromResolution();
+        Log.e("MainActivity", "通用图路径: " + nowComon);
+
+
     }
 
     /**
@@ -770,4 +842,118 @@ public class MainActivity extends AppCompatActivity implements RemoteControlMana
             return value;
         }
     }
+
+    //获取e下高对比度图片
+    private void getE_Dbd(){
+        out_list.clear();
+        isEDbd = true;
+        nowComonE = Config21_5JsonParser.getInstance().getBigUrlE();
+        Log.e("location",nowComonE);
+        File[] filesDir = new File(getExternalFilesDir(null),nowComonE).listFiles();
+
+        Log.e("TAG", "getE_Dbd: "+ filesDir );
+
+        if(filesDir != null && filesDir.length > 0){
+            for (File file : filesDir) {
+                out_list.add(file.getAbsolutePath());
+            }
+            index_Out = out_list.size();
+        }
+
+        Log.e("TAG", "getE_Dbd: " + out_list.toString());
+
+
+        Out_nowComon = out_list.get(0);
+        getE_Dbd_UpDown(true);
+
+
+    }
+
+    // 提取文件名中括号内的数字
+    private static int extractNumber(String fileName) {
+        // 格式固定为 "(数字).png"，直接截取数字部分
+        // 例如："(3).png" -> 从索引1到2截取"3"
+        return Integer.parseInt(fileName.substring(fileName.indexOf('(')+1, fileName.indexOf(')')));
+    }
+
+    private void getE_Dbd_UpDown(boolean up){
+        in_list.clear();
+        index_In = 0;
+        if(up){
+            if(index_Out >=1){
+                index_Out--;
+
+            }
+        }else {
+            if(index_Out < out_list.size()-1){
+                index_Out++;
+            }
+        }
+        Out_nowComon = out_list.get(index_Out);
+        File[] filesDir = new File(Out_nowComon).listFiles();
+        if(filesDir != null && filesDir.length > 0){
+            for (File file : filesDir) {
+                in_list.add(file.getAbsolutePath());
+            }
+            index_In = in_list.size();
+        }
+
+
+
+        getE_Dbd_Son_Left(true);
+
+    }
+
+    private void getE_Dbd_Son_Left(boolean left){
+        if(left){
+            if(index_In >=1){
+                index_In--;
+
+            }
+        }else {
+            if(index_In < in_list.size()-1){
+                index_In++;
+            }
+        }
+
+        // 按括号内数字升序排序（核心逻辑）
+        Log.e("TAG", "getE_Dbd_Son_Left: " + in_list.toString());
+        //in_list.sort(Comparator.comparingInt(MainActivity::extractNumber));
+        //System.out.println("升序排序后: " + in_list);
+        String locatings = in_list.get(index_In);
+        Log.e("tag","大图路径"+locatings);
+
+
+
+        SetBigImgs(locatings);
+
+    }
+
+    private void zhixiang_inedx(String path){
+        Log.e("tt","enter判断点path"+path);
+        index_In = 0;
+        for (int i = 0; i < out_list.size(); i++) {
+            Log.e("tt","enter判断点"+out_list.get(i));
+            Log.e("tt","enter判断点"+out_list.get(i).split("对比度")[1]);
+            if(out_list.get(i).contains(path)){
+                index_Out = i;
+                Out_nowComon = out_list.get(i);
+                index_Out ++;
+                getE_Dbd_UpDown(true);
+                break;
+            }
+        }
+    }
+
+    private void SetBigImgs(String imgs){
+        Bitmap bitmap = BitmapFactory.decodeFile(imgs);
+        if(bitmap == null)return;
+        if(TextOritations.equals("portrait/")){
+            Bitmap rotatedBitmap = ImageProcessor.processImage(this,90, imgs);
+            bigimgs.setImageBitmap(rotatedBitmap);
+        }else{
+            bigimgs.setImageBitmap(bitmap);
+        }
+    }
+
 }
