@@ -18,6 +18,4 @@
     <string name="cancel">取消</string>
     <string name="portrait">竖屏</string>
     <string name="landscape">横屏</string>
-    <string name="input_file">导入配置</string>
-    <string name="input_msg">文件导入将会覆盖现有的内置文件，请先备份！</string>
 </resources>

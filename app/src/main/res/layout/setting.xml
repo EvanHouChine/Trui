@@ -5,167 +5,154 @@
     android:gravity="center"
     android:background="#fff">
 
-    <ScrollView
-        android:layout_width="700dp"
-        android:layout_height="wrap_content">
+
         <LinearLayout
             android:id="@+id/linear"
             android:layout_width="700dp"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-
-            <!--<LinearLayout
+            
+            <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/ld"
-                    android:background="@drawable/click_brod_red"
                     android:layout_margin="20dp"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="亮度"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
-            </LinearLayout>-->
+            </LinearLayout>
 
-            <!--<LinearLayout
+            <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/dbd"
                     android:layout_margin="20dp"
-                    android:background="@drawable/click_brod_red"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="对比度"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
-            </LinearLayout>-->
+            </LinearLayout>
 
             <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/gzjl"
-                    android:background="@drawable/click_brod_red"
                     android:layout_margin="20dp"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="工作距离"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
             </LinearLayout>
 
             <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/orientationTxt"
                     android:layout_margin="20dp"
-                    android:background="@drawable/click_brod_red"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="屏幕方向"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
             </LinearLayout>
 
             <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/szzjm"
                     android:layout_margin="20dp"
-                    android:background="@drawable/click_brod_red"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="设置主界面"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
             </LinearLayout>
 
             <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/language_text"
-                    android:background="@drawable/click_brod_red"
                     android:layout_margin="20dp"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:text="语言设置"
+                    android:text="退出"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
             </LinearLayout>
 
 
-            <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_marginTop="20dp"
-                    android:layout_height="140dp">
-                <TextView
-                        android:id="@+id/inputFile"
-                        android:layout_margin="20dp"
-                        android:background="@drawable/click_brod_red"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="导入新配置"
-                        android:paddingLeft="30dp"
-                        android:textColor="#000"
-                        android:textSize="28sp" />
-
-            </LinearLayout>
 
             <LinearLayout
+                android:background="@drawable/click_brod_red"
                 android:layout_width="match_parent"
                 android:layout_marginTop="20dp"
                 android:layout_height="140dp">
                 <TextView
                     android:id="@+id/appExit"
                     android:layout_margin="20dp"
-                    android:background="@drawable/click_brod_red"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="退出"
                     android:paddingLeft="30dp"
+                    android:background="@drawable/line_black"
                     android:textColor="#000"
                     android:textSize="28sp" />
 
             </LinearLayout>
 
 
+
+
+
         </LinearLayout>
-
-
-    </ScrollView>
-
 
 
 

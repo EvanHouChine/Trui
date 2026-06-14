@@ -3,29 +3,43 @@
              android:layout_width="match_parent"
              android:layout_height="match_parent">
     <LinearLayout
+        android:id="@+id/lin_sp"
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <LinearLayout
+            android:background="#FF0000"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"/>
+        <LinearLayout
+            android:background="#03FB0E"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"/>
+    </LinearLayout>
+    <LinearLayout
         android:id="@+id/lin_hp"
-        android:visibility="visible"
         android:orientation="horizontal"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
         <LinearLayout
-            android:background="#d00000"
+            android:background="#FF0000"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"/>
         <LinearLayout
-            android:background="#008c00"
+            android:background="#03FB0E"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"/>
     </LinearLayout>
 
-
-
-    <ImageView
-            android:id="@+id/loadimgs"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"/>
+    <RelativeLayout
+        android:id="@+id/myrelaLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical" />
 
     <ImageView
         android:id="@+id/myhands"

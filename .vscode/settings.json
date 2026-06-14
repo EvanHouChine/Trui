@@ -1,0 +1,22 @@
+{
+    // Java 配置
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-17",
+            "path": "C:\\Program Files\\Microsoft\\jdk-17.0.9.8-hotspot",
+            "default": true
+        }
+    ],
+    "java.import.gradle.home": "E:\\PF\\gradle-8.14.4",
+    "java.import.gradle.java.home": "C:\\Program Files\\Microsoft\\jdk-17.0.9.8-hotspot",
+    "java.import.gradle.wrapper.enabled": true,
+    "java.import.gradle.wrapper.distributionUrl": "https\\://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-bin.zip",
+    // Gradle 插件配置
+    "gradle.gradleHome": "E:\\PF\\gradle-8.14.4",
+    "gradle.java.home": "C:\\Program Files\\Microsoft\\jdk-17.0.9.8-hotspot",
+    // 编辑器设置
+    "editor.formatOnSave": true,
+    "files.autoSave": "afterDelay",
+    // Android 相关
+    "android.sdkPath": "E:\\PF\\SDK"
+}

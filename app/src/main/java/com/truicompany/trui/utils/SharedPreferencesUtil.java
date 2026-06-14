@@ -63,7 +63,7 @@ public class SharedPreferencesUtil {
             result = true;
         } catch (Exception e) {
             result = false;
-            e.printStackTrace();
+            LogUtils.e("SharedPreferencesUtil", "putData失败: " + e.getMessage());
         }
         editor.apply();
         return result;
@@ -98,8 +98,8 @@ public class SharedPreferencesUtil {
                     break;
                 default:
                     String json = sp.getString(key, "");
-                    if (!json.equals("") && json.length() > 0) {
-                        result =  JSONObject.parseObject(json, defaultValue.getClass());
+                    if (json != null && !json.isEmpty()) {
+                        result = JSONObject.parseObject(json, defaultValue.getClass());
                     } else {
                         result = defaultValue;
                     }
@@ -107,7 +107,7 @@ public class SharedPreferencesUtil {
             }
         } catch (Exception e) {
             result = null;
-            e.printStackTrace();
+            LogUtils.e("SharedPreferencesUtil", "getData失败: " + e.getMessage());
         }
         return result;
     }
@@ -123,6 +123,6 @@ public class SharedPreferencesUtil {
     public static void cleanByKey(String key) {
         SharedPreferences.Editor editor = sp.edit();
         editor.remove(key);
-        editor.commit();
+        editor.apply();
     }
 }

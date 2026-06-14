@@ -1,6 +1,10 @@
 package com.truicompany.trui;
 
-import android.annotation.SuppressLint;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_DOWN;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_LEFT;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_RIGHT;
+import static com.truicompany.trui.controlls.RemoteControlManager.KEY_UP;
+
 import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
@@ -9,102 +13,78 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Matrix;
-import android.graphics.drawable.BitmapDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.*;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 
-import androidx.annotation.CallSuper;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
 import com.truicompany.trui.controlls.RemoteControlManager;
 import com.truicompany.trui.tools.ConfigLoader;
-import com.truicompany.trui.utils.*;
-
-import org.json.JSONException;
+import com.truicompany.trui.utils.ConfigDataUtil;
+import com.truicompany.trui.utils.LogUtils;
+import com.truicompany.trui.utils.SettingsPermissionUtils;
+import com.truicompany.trui.utils.SharedPreferencesUtil;
 
 import java.io.File;
-import java.io.IOException;
-import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import static com.truicompany.trui.controlls.RemoteControlManager.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * MainActivity 是应用的主活动类，负责初始化界面、加载配置、处理图片加载以及遥控器事件。
  * 实现了 RemoteControlManager.RemoteControlListener 和 RemoteControlManager.ExtendedRemoteControlListener 接口，
  * 用于处理遥控器的按键事件。
  */
-public class MainActivity extends AppCompatActivity implements RemoteControlListener, ExtendedRemoteControlListener {
+public class MainActivity extends AppCompatActivity implements RemoteControlManager.RemoteControlListener, RemoteControlManager.ExtendedRemoteControlListener {
     private static final long TOAST_INTERVAL = 2000;
     private static final int REQUEST_CODE_SETTINGS = 1001;
     private static long lastToastTime = 0;
 
+    private Map<String, Object> configMap;
     private RemoteControlManager remoteControlManager;
+    private RelativeLayout myrelaLayout;
     private ImageView hand;
     private ImageView bigimgs;
-    private JSONArray points = new JSONArray();
+    private List<Map<String, Object>> points = new ArrayList<>();
     private int currentIndex = 0;
     private int maxIndex;
     private int minIndex = 0;
-    private LinearLayout lin_hp;
-    private String TextOritations = "landscape/";
-    private boolean isEDbd = false;
-
-    private List<String> out_list = new ArrayList<>();
-    private List<String> in_list = new ArrayList<>();
-
-    private int UP_Down_Size = 0;
-    private int Left_Right_Size = 0;
-
-    private String Dbd_SOn = "";
-
-    private int index_Out = 0;
-    private int index_In = 0;
-
-    private String nowComon = "";
-
-    private String nowComonE = "";
-    private String Out_nowComon = "";
-
-    private String Edbd_Click = "0.1";
-
-
-
-
-    // 新增：缓存 SurfaceFlinger 服务实例（主线程获取）
-
 
     /**
      * Activity 创建时调用的方法，负责初始化界面、加载配置、请求权限等操作。
      *
      * @param savedInstanceState 保存的实例状态，如果 Activity 被重新创建，该参数会包含之前保存的状态信息。
      */
-    @SuppressLint("WrongConstant")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_main2);
-        initializeSharedPreferences();
-        requestPermissionsIfNeeded();
-        initializeViews();
-        loadConfiguration();
-        loadImagesWithErrorHandling();
-        initializeHandPosition();
-        initializeRemoteControl();
-    }
+        // 获取 ConfigApp 实例
+        SharedPreferencesUtil.init(this);
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // 请求必要的权限
+            requestPermissions();
+        }
+
+        // 初始化界面视图
+        initViews();
+        // 加载配置文件
+        loadConfig();
+        // 异步加载图片
+        loadImagesAsync();
+        // 初始化手型图标位置
+        initHandPosition();
+        // 初始化遥控器控制
+        initRemoteControl();
+    }
 
     /**
      * 请求必要的权限，包括存储权限和设置权限。
@@ -113,6 +93,100 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
         SettingsPermissionUtils.checkAndRequestAllPermissions(this);
     }
 
+    /**
+     * 初始化界面视图，通过 findViewById 获取布局中的控件。
+     */
+    private void initViews() {
+        myrelaLayout = findViewById(R.id.myrelaLayout);
+        bigimgs = findViewById(R.id.bigimgs);
+        hand = findViewById(R.id.myhands);
+    }
+
+    /**
+     * 加载配置文件，从 ConfigLoader 中获取配置信息，并进行相应处理。
+     */
+    private void loadConfig() {
+        LogUtils.d("MainActivity", "屏幕方向: " + getCurrentOrientationValue());
+        configMap = ConfigLoader.loadConfig(this);
+        if (configMap == null) {
+            LogUtils.e("MainActivity", "配置文件加载失败");
+            showLimitedToast("配置文件加载失败");
+            return;
+        }
+        // 设置全局配置
+        SharedPreferencesUtil.putData("config", configMap);
+
+    }
+
+    /**
+     * 初始化手型图标位置，根据 points 列表中的第一个元素更新手型图标的位置。
+     */
+    private void initHandPosition() {
+        try {
+            updateHands(points.get(minIndex));
+        } catch (Exception e) {
+            LogUtils.e("MainActivity", "points错误,坐标不存在" + e.getMessage());
+        }
+    }
+
+    /**
+     * 初始化遥控器控制，创建 RemoteControlManager 实例。
+     */
+    private void initRemoteControl() {
+        remoteControlManager = new RemoteControlManager(this);
+    }
+
+    /**
+     * 异步加载图片，根据配置信息获取图片路径，检查图片有效性，并在 UI 线程中加载图片。
+     */
+    private void loadImagesAsync() {
+        if (configMap == null) {
+            LogUtils.e("MainActivity", "configMap 为 null，无法加载图片");
+            return;
+        }
+        // 从配置中获取背景图片路径
+        String bgUrl = ConfigDataUtil.findMainUrl(configMap);
+        LogUtils.e("MainActivity", "背景图片路径: " + bgUrl + " 方向：" + getCurrentOrientationValue());
+
+        // 从配置中获取主界面的图片点信息
+        List<Map<String, Object>> tempPoints = ConfigDataUtil.getMainPoints(configMap, getCurrentOrientationValue() );
+        points.clear();
+        if (tempPoints != null) {
+            points.addAll(tempPoints);
+        }
+
+        try {
+            // 计算最大索引
+            maxIndex = points.size() - 1;
+        } catch (RuntimeException e) {
+            LogUtils.e("MainActivity", "无效的图片配置" + e.getMessage());
+            return;
+        }
+
+        if (bgUrl == null || points.isEmpty()) {
+            LogUtils.e("MainActivity", "无效的图片配置");
+            return;
+        }
+        // 移除布局中的所有子视图
+        myrelaLayout.removeAllViews();
+
+        List<File> validImageFiles = new ArrayList<>();
+
+        for (int i = 0; i < points.size(); i++) {
+            Map<String, Object> pointMap = points.get(i);
+            // 获取图片路径
+            String imgPath = (String) pointMap.get("img");
+            String imagePath = bgUrl + imgPath;
+            File imageFile = new File(getExternalFilesDir(null), imagePath);
+
+            if (isValidImagePath(imagePath, imageFile)) {
+                validImageFiles.add(imageFile);
+            }
+        }
+
+        // 在 UI 线程中加载图片
+        loadImagesInUiThread(validImageFiles);
+    }
 
     /**
      * 检查图片路径是否有效，包括路径是否为空、文件是否存在等。
@@ -134,15 +208,33 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
         return true;
     }
 
-    
-
     /**
-     * 根据背景 URL 和点信息列表加载图片
-
-     * @param points 点信息列表
+     * 在 UI 线程中加载图片，将有效的图片文件解码为 Bitmap 并添加到布局中。
+     *
+     * @param validImageFiles 有效的图片文件列表
      */
+    private void loadImagesInUiThread(List<File> validImageFiles) {
+        //runOnUiThread(() -> {
+        if (!isFinishing() && !isDestroyed()) {
+            for (int i = 0; i < validImageFiles.size(); i++) {
+                File imageFile = validImageFiles.get(i);
 
+                // 添加图片解码选项
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inPreferredConfig = Bitmap.Config.RGB_565;
+                options.inSampleSize = calculateInSampleSize(imageFile);
 
+                // 解码图片文件为 Bitmap
+                Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+
+                // 将图片添加到布局中
+                addImageToLayout(bitmap);
+
+                //myrelaLayout.addView(imageView);
+            }
+        }
+        //});
+    }
 
     /**
      * 将 Bitmap 图片添加到布局中，通过加载布局文件并设置 ImageView 的图片。
@@ -150,11 +242,10 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      * @param bitmap   要显示的 Bitmap 图片
      */
     private void addImageToLayout(Bitmap bitmap) {
-        if(bitmap == null)return;
-
-        ImageView imageView = findViewById(R.id.loadimgs);
+        View view = LayoutInflater.from(this).inflate(R.layout.imgs, myrelaLayout, false);
+        ImageView imageView = view.findViewById(R.id.imgs);
         imageView.setImageBitmap(bitmap);
-
+        myrelaLayout.addView(view);
     }
 
     /**
@@ -170,10 +261,41 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
         }
     }
 
+    /**
+     * Activity 销毁时调用的方法。
+     */
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+    }
 
+    /**
+     * 计算图片的采样率，根据图片的原始尺寸和目标尺寸进行计算。
+     *
+     * @param imageFile 图片文件对象
+     * @return 计算得到的采样率
+     */
+    private int calculateInSampleSize(File imageFile) {
+        final BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        // 仅解码图片边界信息
+        BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
 
+        final int reqWidth = 1080;
+        final int reqHeight = 1920;
+        final int height = options.outHeight;
+        final int width = options.outWidth;
+        int inSampleSize = 1;
 
-
+        if (height > reqHeight || width > reqWidth) {
+            final int halfHeight = height / 2;
+            final int halfWidth = width / 2;
+            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
+                inSampleSize *= 2;
+            }
+        }
+        return inSampleSize;
+    }
 
     /**
      * 分发按键事件，将事件传递给 RemoteControlManager 处理。
@@ -183,16 +305,6 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-
-        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-
-            if (bigimgs.getVisibility() == View.VISIBLE ) {
-                loadImagesAsync();
-                bigimgs.setVisibility(View.GONE);
-//            lin_hp.setVisibility(View.GONE);
-            }
-            return true;
-        }
         return remoteControlManager.handleKeyEvent(event.getKeyCode(), event);
     }
 
@@ -203,91 +315,59 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      * @param direction    方向，如 KEY_UP、KEY_DOWN 等
      * @return 新的点信息，如果无效则返回 null
      */
-    private JSONObject setCurrentPoint(int currentIndex, int direction) {
-        if (points.isEmpty()) {
+    private Map<String, Object> setCurrentPoint(int currentIndex, int direction) {
+        if (ConfigDataUtil.rowNum == null || ConfigDataUtil.rowNum.isEmpty() || points == null || points.isEmpty()) {
             return null;
         }
+        int currentRow = 0;
+        int currentCol = currentIndex;
+        int accumulatedPoints = 0;
 
-        try {
-            // 获取每行的点数
-            List<Integer> rowNumList = getRowNumList();
-            if (rowNumList.isEmpty()) {
-                return null;
+        for (int i = 0; i < ConfigDataUtil.rowNum.size(); i++) {
+            if (currentIndex < accumulatedPoints + ConfigDataUtil.rowNum.get(i)) {
+                currentRow = i;
+                currentCol = currentIndex - accumulatedPoints;
+                break;
             }
+            accumulatedPoints += ConfigDataUtil.rowNum.get(i);
+        }
 
-            // 计算当前所在行和列
-            int currentRow = 0;
-            int currentCol = currentIndex;
-            int accumulatedPoints = 0;
-
-            for (int i = 0; i < rowNumList.size(); i++) {
-                int rowSize = rowNumList.get(i);
-                if (currentIndex < accumulatedPoints + rowSize) {
-                    currentRow = i;
-                    currentCol = currentIndex - accumulatedPoints;
-                    break;
+        switch (direction) {
+            case KEY_UP:
+                currentRow = Math.max(0, currentRow - 1);
+                currentCol = Math.min(currentCol, ConfigDataUtil.rowNum.get(currentRow) - 1);
+                break;
+            case KEY_DOWN:
+                currentRow = Math.min(ConfigDataUtil.rowNum.size() - 1, currentRow + 1);
+                currentCol = Math.min(currentCol, ConfigDataUtil.rowNum.get(currentRow) - 1);
+                break;
+            case KEY_LEFT:
+                currentCol = (currentCol > 0) ? currentCol - 1 : ConfigDataUtil.rowNum.get(currentRow) - 1;
+                if (currentCol == ConfigDataUtil.rowNum.get(currentRow) - 1 && currentRow == 0) {
+                    currentCol = 0;
                 }
-                accumulatedPoints += rowSize;
-            }
+                break;
+            case KEY_RIGHT:
+                currentCol = (currentCol < ConfigDataUtil.rowNum.get(currentRow) - 1) ? currentCol + 1 : 0;
+                if (currentCol == 0 && currentRow == ConfigDataUtil.rowNum.size() - 1) {
+                    currentCol = ConfigDataUtil.rowNum.get(currentRow) - 1;
+                }
+                break;
+        }
 
-            // 根据方向更新行和列
-            switch (direction) {
-                case KEY_UP:
-                    currentRow = Math.max(0, currentRow - 1);
-                    currentCol = Math.min(currentCol, rowNumList.get(currentRow) - 1);
-                    break;
-                case KEY_DOWN:
-                    currentRow = Math.min(rowNumList.size() - 1, currentRow + 1);
-                    currentCol = Math.min(currentCol, rowNumList.get(currentRow) - 1);
-                    break;
-                case KEY_LEFT:
-                    if (currentCol > 0) {
-                        currentCol--;
-                    } else {
-                        currentRow = Math.max(0, currentRow - 1);
-                        currentCol = rowNumList.get(currentRow) - 1;
-                    }
-                    break;
-                case KEY_RIGHT:
-                    if (currentCol < rowNumList.get(currentRow) - 1) {
-                        currentCol++;
-                    } else {
-                        currentRow = Math.min(rowNumList.size() - 1, currentRow + 1);
-                        currentCol = 0;
-                    }
-                    break;
-                default:
-                    return points.getJSONObject(currentIndex);
-            }
+        int newIndex = 0;
+        for (int i = 0; i < currentRow; i++) {
+            newIndex += ConfigDataUtil.rowNum.get(i);
+        }
+        newIndex += currentCol;
+        newIndex = Math.min(newIndex, points.size() - 1);
 
-            // 计算新的索引
-            int newIndex = 0;
-            for (int i = 0; i < currentRow; i++) {
-                newIndex += rowNumList.get(i);
-            }
-            newIndex += currentCol;
-
-            // 检查新索引是否有效
-            if (newIndex < 0 || newIndex >= points.size()) {
-                return null;
-            }
-
-            this.currentIndex = newIndex;
-            return points.getJSONObject(newIndex);
-
-        } catch (JSONException e) {
-            LogUtils.e("MainActivity", "解析 JSON 时出错: " + e.getMessage());
+        if (newIndex < 0 || newIndex >= points.size()) {
             return null;
         }
-    }
 
-    /**
-     * 从 Config21_5JsonParser 中获取每行的点数列表
-     * @return 每行的点数列表
-     * @throws JSONException 解析 JSON 时发生错误
-     */
-    private List<Integer> getRowNumList() throws JSONException {
-        return Config21_5JsonParser.getInstance().getRowNumList(TextOritations);
+        this.currentIndex = newIndex;
+        return points.get(newIndex);
     }
 
     /**
@@ -295,7 +375,7 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      *
      * @param point 包含位置信息的点对象
      */
-    private void updateHands(JSONObject point) {
+    private void updateHands(Map<String, Object> point) {
         if (point == null || hand == null) return;
         hand.post(() -> {
             RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) hand.getLayoutParams();
@@ -307,65 +387,31 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
                 hand.setLayoutParams(params);
             }
         });
-
-        if(isEDbd){
-            //保存当前指向坐标
-            Edbd_Click = point.getString("clickUrl").split("/")[1];
-            Log.e("clickUrl", Edbd_Click);
-        }
     }
-
 
     /**
      * 加载大图，根据当前选中的点信息获取大图路径并解码显示。
      */
     private void loadBigImage() {
-
-        JSONObject currentPoint = points.getJSONObject(currentIndex);
-        // 使用 Config21_5JsonParser 获取背景图片路径
+        Map<String, Object> currentPoint = points.get(currentIndex);
+        String bgUrl = ConfigDataUtil.findMainUrl(configMap);
         String clickUrl = (String) currentPoint.get("clickUrl");
-        if(clickUrl.length()<6){
-            Intent intent = new Intent(this, page3.class);
-            intent.putExtra("common",clickUrl);
-            startActivity(intent);
-        }else {
-
-            String   bgUrl = Config21_5JsonParser.getInstance().getBigUrl();
-            Bitmap bitmap = BitmapFactory.decodeFile(getExternalFilesDir(null) + bgUrl + clickUrl);
-
-            LogUtils.e("loadBigImage: " + bgUrl + clickUrl);
-
-
-            if(bitmap == null)return;
-            if(TextOritations.equals("portrait/")){
-                Bitmap rotatedBitmap = ImageProcessor.processImage(this,90, getExternalFilesDir(null) + bgUrl + clickUrl);
-                bigimgs.setImageBitmap(rotatedBitmap);
-            }else{
-                bigimgs.setImageBitmap(bitmap);
-            }
-
-
-            bigimgs.setVisibility(View.VISIBLE);
-
-        }
-
-
-//        lin_hp.setVisibility(View.VISIBLE);
+        File imageFile = new File(getExternalFilesDir(null), bgUrl + clickUrl);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inPreferredConfig = Bitmap.Config.RGB_565;
+        options.inSampleSize = calculateInSampleSize(imageFile);
+        Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+        bigimgs.setImageBitmap(bitmap);
     }
 
     /**
-     * 处理遥控器上键按下事件，更新手型图标位置并在必要时加载大图。
+     * 处理遥控器方向键按下事件的公共逻辑：更新手型图标位置，大图可见时重新加载。
+     *
+     * @param direction 方向常量，如 KEY_UP、KEY_DOWN、KEY_LEFT、KEY_RIGHT
      */
-    @Override
-    public void onUpPressed() {
-        if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
-            getE_Dbd_UpDown(true);
-            return;
-        }
-
-
+    private void handleDirectionPressed(int direction) {
         if (!points.isEmpty()) {
-            JSONObject newPoint = setCurrentPoint(currentIndex, KEY_UP);
+            Map<String, Object> newPoint = setCurrentPoint(currentIndex, direction);
             updateHands(newPoint);
         }
         if (bigimgs.getVisibility() == View.VISIBLE) {
@@ -373,79 +419,29 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
         }
     }
 
-    /**
-     * 处理遥控器下键按下事件，更新手型图标位置并在必要时加载大图。
-     */
     @Override
-    public void onDownPressed() {
-        if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
-            getE_Dbd_UpDown(false);
-            return;
-        }
+    public void onUpPressed() { handleDirectionPressed(KEY_UP); }
 
-
-        if (!points.isEmpty()) {
-            JSONObject newPoint = setCurrentPoint(currentIndex, KEY_DOWN);
-            updateHands(newPoint);
-        }
-        if (bigimgs.getVisibility() == View.VISIBLE) {
-            loadBigImage();
-        }
-    }
-
-    private void showRed(){
-        if(lin_hp.getVisibility() == View.GONE){
-            lin_hp.setVisibility(View.VISIBLE);
-        }else{
-            lin_hp.setVisibility(View.GONE);
-        }
-    }
-
-    /**
-     * 处理遥控器左键按下事件，更新手型图标位置并在必要时加载大图。
-     */
     @Override
-    public void onLeftPressed() {
-            if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
-            getE_Dbd_Son_Left(true);
-            return;
-        }
+    public void onDownPressed() { handleDirectionPressed(KEY_DOWN); }
 
-
-        if (!points.isEmpty()) {
-            JSONObject newPoint = setCurrentPoint(currentIndex, KEY_LEFT);
-            updateHands(newPoint);
-        }
-        if (bigimgs.getVisibility() == View.VISIBLE) {
-            loadBigImage();
-        }
-    }
-
-    /**
-     * 处理遥控器右键按下事件，更新手型图标位置并在必要时加载大图。
-     */
     @Override
-    public void onRightPressed() {
-            if(isEDbd && bigimgs.getVisibility() == View.VISIBLE) {
-            getE_Dbd_Son_Left(false);
-            return;
-        }
+    public void onLeftPressed() { handleDirectionPressed(KEY_LEFT); }
 
-        if (!points.isEmpty()) {
-            JSONObject newPoint = setCurrentPoint(currentIndex, KEY_RIGHT);
-            updateHands(newPoint);
-        }
-        if (bigimgs.getVisibility() == View.VISIBLE) {
-            loadBigImage();
-        }
-    }
+    @Override
+    public void onRightPressed() { handleDirectionPressed(KEY_RIGHT); }
 
     /**
      * 处理返回键按下事件，如果大图可见则重新加载图片并隐藏大图，否则执行默认返回操作。
      */
     @Override
     public void onBackPressed() {
-        super.onBackPressed();
+        if (bigimgs.getVisibility() == View.VISIBLE) {
+            loadImagesAsync();
+            bigimgs.setVisibility(View.GONE);
+        } else {
+            super.onBackPressed();
+        }
     }
 
     /**
@@ -453,22 +449,9 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      */
     @Override
     public void onEnterPressed() {
-
-        if(isEDbd){
-
-            zhixiang_inedx(Edbd_Click);
-
-            if (bigimgs.getVisibility() == View.GONE) {
-                bigimgs.setVisibility(View.VISIBLE);
-            }
-
-            return;
-        }
-
-
         if (bigimgs.getVisibility() == View.GONE) {
             loadBigImage();
-
+            bigimgs.setVisibility(View.VISIBLE);
         }
     }
 
@@ -477,18 +460,13 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      */
     @Override
     public void onMenuPressed() {
-//        if (!isFinishing() && !isDestroyed()) {
-//            try {
-//                startActivityForResult(new Intent(this, MySettings.class), REQUEST_CODE_SETTINGS);
-//            } catch (Exception e) {
-//                LogUtils.e("启动设置页面失败: " + e.getMessage());
-//            }
-//        }
-    }
-
-    @Override
-    public void onResetPressed() {
-
+        if (!isFinishing() && !isDestroyed()) {
+            try {
+                startActivityForResult(new Intent(this, MySettings.class), REQUEST_CODE_SETTINGS);
+            } catch (Exception e) {
+                LogUtils.e("启动设置页面失败: " + e.getMessage());
+            }
+        }
     }
 
     /**
@@ -503,51 +481,42 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
         super.onActivityResult(requestCode, resultCode, data);
         LogUtils.e("返回监听:requestCode" + requestCode + ",resultCode" + resultCode);
         if (requestCode == REQUEST_CODE_SETTINGS && resultCode == 0) {
-            Log.e("tag","onActivityResult");
-
-                /*
-                "E"},
-"儿童"},
-"C"},
-"英文"},
- "数字"},
- "----"},
-                 */
-                Log.e("tag","onActivityResult"+Config21_5JsonParser.getInstance().getMain());
-                isEDbd = true;
-                switch (Config21_5JsonParser.getInstance().getMain()){
-                    case "E/":
-                    case "E":
-                        currentIndex = 0;
-                        getE_Dbd();
-                        loadConfiguration();
-                        loadImagesAsync();
-                        break;
-                    case "儿童/":
-                    case "C/":
-                    case "英文/":
-                    case "数字/":
-                    case "儿童":
-                    case "C":
-                    case "英文":
-                    case "数字":
-                        currentIndex = 0;
-                        loadConfiguration();
-                        loadImagesAsync();
-                        break;
-                    case "----":
-                        Log.e("tag","22");
-                        break;
-                    default:
-                        Log.e("tag","33");
-                        startActivity(new Intent(this, page3.class));
-                        break;
-                }
-
+            loadImagesAsync();
         }
     }
 
+    /**
+     * 处理重置键按下事件，弹出确认对话框，根据用户选择重置配置并重启应用。
+     */
+    @Override
+    public void onResetPressed() {
+        LogUtils.e("onResetPressed");
+        new AlertDialog.Builder(this)
+                .setTitle("重置配置")
+                .setMessage("是否重置配置？")
+                .setPositiveButton("确定", (dialog, which) -> {
+                    ConfigLoader.resetConfig(this);
+                    restartApp();
+                })
+                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
+                .setCancelable(false)
+                .show();
+    }
 
+    /**
+     * 重启应用，通过 AlarmManager 设置一个定时任务，在短时间后重新启动应用。
+     */
+    private void restartApp() {
+        Intent intent = new Intent(this, MainActivity.class);
+        int flags = PendingIntent.FLAG_CANCEL_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
+        AlarmManager mgr = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+        mgr.set(AlarmManager.RTC, System.currentTimeMillis() + 100, pendingIntent);
+        System.exit(0);
+    }
 
     /**
      * 处理数字键按下事件，根据数字查找对应页面信息并加载图片。
@@ -555,77 +524,48 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
      * @param number 按下的数字键对应的数字
      */
     @Override
-    public void onNumberPressed(int number){
+    public void onNumberPressed(int number) {
+        LogUtils.e("NumberPressed", "Number: " + number);
+        Map<String, Object> finPage = ConfigDataUtil.findBtnId(configMap, number);
+        String baseUrl = (String) configMap.get("baseUrl");
+        String juliUrl = ConfigDataUtil.getMainResolutionJuliUrl(configMap);
+        String bgUrl = baseUrl + finPage.get("subUrl") + juliUrl;
 
-        for (RemoteMenu remoteMenu : RemoteMenu.values()) {
-            if (number == remoteMenu.getVelue()) {
-                Log.e("TAG", "onNumberPressed: " + remoteMenu + ":" + remoteMenu.getVelue());
-            }
+        List<Map<String, Object>> tempPoints = ConfigDataUtil.getMainPoints(configMap, getCurrentOrientationValue() );
+        points.clear();
+        if (tempPoints != null) {
+            myrelaLayout.removeAllViews();
+            points.addAll(tempPoints);
+        }
+        try {
+            maxIndex = points.size() - 1;
+        } catch (Exception e) {
+            LogUtils.e("MainActivity", "无效的图片配置" + e.getMessage());
+            return;
         }
 
-        isEDbd =false;
-        switch (number){
+        if (bgUrl == null || points.isEmpty()) {
+            LogUtils.e("MainActivity", "无效的图片配置");
+            return;
+        }
 
-            case KEYCODE_SFUN_21 : showRed();break;
-            case KEYCODE_SFUN_15 : startMeun(1);break;
-//            case KEYCODE_SFUN_14 : startMeun(0);break;
-            case KEYCODE_SFUN_16: startPage2(); break;//没设置 暂时不知道是什么
-            case KEYCODE_SFUN_27 : startMeun(2); break;
+        for (int i = 0; i < points.size(); i++) {
+            Map<String, Object> pointMap = points.get(i);
+            String imgPath = (String) pointMap.get("img");
+            String imagePath = bgUrl + imgPath;
+            File imageFile = new File(getExternalFilesDir(null), imagePath);
 
-            case KEYCODE_SFUN_6 :
-                Config21_5JsonParser.getInstance().setMain(ConfigstanParse.getInstance().getKeyMeunsStr(number));
-                currentIndex = 0;
-                loadConfiguration();
-                getE_Dbd();
-                loadImagesAsync();
-                break;
-
-            case KEYCODE_SFUN_2 :
-            case KEYCODE_SFUN_3 :
-            case KEYCODE_SFUN_5 :
-
-            case KEYCODE_SFUN_7 :
-                Config21_5JsonParser.getInstance().setMain(ConfigstanParse.getInstance().getKeyMeunsStr(number));
-                loadConfiguration();
-                loadImagesAsync();
-                break;
-            case KEYCODE_SFUN_1:
-                startMeun(0);
-                break;
-            case KEYCODE_SFUN_4:
-                startActivityForResult(new Intent(this, MySettings.class), REQUEST_CODE_SETTINGS);
-                break;
-
-            case KEYCODE_SFUN_8:
-            case KEYCODE_SFUN_9 :
-            case KEYCODE_SFUN_10:
-            case KEYCODE_SFUN_11:
-            case KEYCODE_SFUN_12:
-            case KEYCODE_SFUN_13:
-            case KEYCODE_SFUN_14:
-            case KEYCODE_SFUN_17:
-            case KEYCODE_SFUN_18:
-            case KEYCODE_SFUN_19:
-            case KEYCODE_SFUN_20:
-            case KEYCODE_SFUN_22:
-            case KEYCODE_SFUN_23:
-            case KEYCODE_SFUN_24:
-            case KEYCODE_SFUN_25:
-            case KEYCODE_SFUN_26: {
-                Log.e("tag","28功能区");
-                String keyMeuns = ConfigstanParse.getInstance().getKeyMeuns(number);
-                if(keyMeuns.length() > 6){
-                    //功能区
-                    startPage3(keyMeuns);
-                }else {
-
+            if (isValidImagePath(imagePath, imageFile)) {
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inPreferredConfig = Bitmap.Config.RGB_565;
+                options.inSampleSize = calculateInSampleSize(imageFile);
+                Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+                if (bitmap != null) {
+                    addImageToLayout(bitmap);
                 }
-                break;
             }
-
         }
     }
-
 
     /**
      * 处理自定义按键按下事件，记录按键码日志并返回 false。
@@ -639,321 +579,37 @@ public class MainActivity extends AppCompatActivity implements RemoteControlList
         return false;
     }
 
+    /**
+     * 处理权限请求结果事件，根据请求码记录日志。
+     *
+     * @param requestCode  请求码
+     * @param permissions  请求的权限列表
+     * @param grantResults 权限授予结果列表
+     * @param deviceId     设备 ID
+     */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults, int deviceId) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults, deviceId);
 
+        LogUtils.e("onRequestPermissionsResult: " + grantResults[1]);
 
+    }
 
+    /**
+     * 处理屏幕配置变化事件，根据新的屏幕方向执行相应逻辑。
+     *
+     * @param newConfig 新的配置信息
+     */
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // 检查是否是屏幕方向变化
-        if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) {
-            LogUtils.d("MainActivity", "屏幕方向变化：当前为竖屏");
-            Config21_5JsonParser.getInstance().setOritaions("portrait/");
-            // 竖屏时的逻辑（如重新加载竖屏布局的图片）
-
-            loadImagesAsync(); // 示例：重新加载图片
-        } else if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            LogUtils.d("MainActivity", "屏幕方向变化：当前为横屏");
-            Config21_5JsonParser.getInstance().setOritaions("landscape/");
-            // 横屏时的逻辑（如调整布局参数）
-
-            loadImagesAsync(); // 示例：重新加载图片
-        }
+        String orientation = (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) ? "竖屏" : "横屏";
+        LogUtils.d("MainActivity", "屏幕方向变化：当前为" + orientation);
+        loadImagesAsync();
     }
 
     // 或直接返回原始值（根据需求选择）
     private int getCurrentOrientationValue() {
         return getResources().getConfiguration().orientation;
     }
-
-    /**
-     * 异步加载图片，根据配置信息获取图片路径，检查图片有效性，并在 UI 线程中加载图片。
-     */
-    private void loadImagesAsync() {
-
-        updateMaxIndex();
-
-
-        Bitmap bitmap = BitmapFactory.decodeFile(getExternalFilesDir(null) +nowComon);
-        if(bitmap ==null)return;
-        if(TextOritations.equals("portrait/")){
-            // 旋转Bitmap -90度
-            Bitmap processedBitmap = ImageProcessor.processImage(this,90, getExternalFilesDir(null) +nowComon);
-            if (processedBitmap != null) {
-                addImageToLayout(processedBitmap);
-            }
-        }else {
-            addImageToLayout(bitmap);
-        }
-
-
-    }
-
-
-    private void initializeSharedPreferences() {
-        SharedPreferencesUtil.init(this);
-    }
-
-    private void requestPermissionsIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            requestPermissions();
-        }
-    }
-
-    private void initializeViews() {
-
-        bigimgs = findViewById(R.id.bigimgs);
-        hand = findViewById(R.id.myhands);
-        lin_hp = findViewById(R.id.lin_hp);
-        TextOritations = getCurrentOrientationValue() == 1 ? "portrait/" :  "landscape/";
-        lin_hp.setVisibility(View.GONE);
-        Config21_5JsonParser.getInstance().setOritaions(TextOritations);
-
-    }
-
-
-    private void loadConfiguration() {
-        LogUtils.d("MainActivity", "屏幕方向: " + getCurrentOrientationValue());
-        try {
-            Config21_5JsonParser.getInstance().init(this);
-            ConfigstanParse.getInstance().init(this);
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        SharedPreferencesUtil.putData("config", Config21_5JsonParser.getInstance().getConfigJson());
-
-        if(Config21_5JsonParser.getInstance().getMain().equals("E/")){
-            getE_Dbd();
-        }
-
-        nowComon = Config21_5JsonParser.getInstance().getCommonUrl();
-        points =  Config21_5JsonParser.getInstance().getPointsFromResolution();
-        Log.e("MainActivity", "通用图路径: " + nowComon);
-
-
-    }
-
-    /**
-     * 统一处理图片加载及异常
-     */
-    private void loadImagesWithErrorHandling() {
-
-        loadImagesAsync();
-    }
-
-    private void initializeHandPosition() {
-        try {
-            //Log.d("points", "initializeHandPosition: "+points.getJSONObject(minIndex));
-            updateHands(points.getJSONObject(minIndex));
-        } catch (Exception e) {
-            LogUtils.e("MainActivity", "points错误,坐标不存在" + e.getMessage());
-        }
-    }
-
-    private void initializeRemoteControl() {
-        remoteControlManager = new RemoteControlManager(this, this);
-    }
-
-
-    private void updateMaxIndex() {
-        try {
-            maxIndex = points.size() - 1;
-        } catch (RuntimeException e) {
-            LogUtils.e("MainActivity", "无效的图片配置" + e.getMessage());
-        }
-    }
-
-
-
-
-    // 新增：同步锁对象（用于保护 SurfaceFlinger 相关操作）
-
-
-    /**
-     * 解码图片（修改后：使用局部列表避免竞态条件）
-     */
-
-
-
-    /**
-     * Activity 销毁时调用的方法，关闭图片加载线程池。
-     */
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-
-    }
-
-    private void startMeun(int i){
-        Log.e("MainActivity", "startMeun: " + i);
-        Intent intent = new Intent(this, MyMeuns.class);
-        intent.putExtra("position", i);
-        startActivityForResult(intent,REQUEST_CODE_SETTINGS);
-    }
-
-    private void startPage2(){
-        Log.e("MainActivity", "page2: " );
-        Intent intent = new Intent(this, page2.class);
-        startActivity(intent);
-    }
-
-    private void startPage3(String path){
-        Intent intent = new Intent(this, page3.class);
-        intent.putExtra("common",path);
-        startActivity(intent);
-    }
-
-    enum  RemoteMenu{
-        KEYCODE_SFUN_1(321),
-        KEYCODE_SFUN_2(322),
-        KEYCODE_SFUN_3(323),
-        KEYCODE_SFUN_4(324),
-        KEYCODE_SFUN_5(325),
-        KEYCODE_SFUN_6(326),
-        KEYCODE_SFUN_7(327),
-        KEYCODE_SFUN_8(328),
-        KEYCODE_SFUN_9(329),
-        KEYCODE_SFUN_10(330),
-        KEYCODE_SFUN_11(331),
-        KEYCODE_SFUN_12(332),
-        KEYCODE_SFUN_13(333),
-        KEYCODE_SFUN_14(334),
-        KEYCODE_SFUN_15(335),
-        KEYCODE_SFUN_16(336),
-        KEYCODE_SFUN_17(337),
-        KEYCODE_SFUN_18(338),
-        KEYCODE_SFUN_19(339),
-        KEYCODE_SFUN_20(340),
-        KEYCODE_SFUN_21(341),
-        KEYCODE_SFUN_22(342),
-        KEYCODE_SFUN_23(343),
-        KEYCODE_SFUN_24(344),
-        KEYCODE_SFUN_25(345),
-        KEYCODE_SFUN_26(346),
-        KEYCODE_SFUN_27(347);
-
-        private final int value;
-        RemoteMenu(int i) {
-            value = i;
-        }
-
-        public int getVelue() {
-            return value;
-        }
-    }
-
-    //获取e下高对比度图片
-    private void getE_Dbd(){
-        out_list.clear();
-        isEDbd = true;
-        nowComonE = Config21_5JsonParser.getInstance().getBigUrlE();
-        Log.e("location",nowComonE);
-        File[] filesDir = new File(getExternalFilesDir(null),nowComonE).listFiles();
-
-        Log.e("TAG", "getE_Dbd: "+ filesDir );
-
-        if(filesDir != null && filesDir.length > 0){
-            for (File file : filesDir) {
-                out_list.add(file.getAbsolutePath());
-            }
-            index_Out = out_list.size();
-        }
-
-        Log.e("TAG", "getE_Dbd: " + out_list.toString());
-
-
-        Out_nowComon = out_list.get(0);
-        getE_Dbd_UpDown(true);
-
-
-    }
-
-    // 提取文件名中括号内的数字
-    private static int extractNumber(String fileName) {
-        // 格式固定为 "(数字).png"，直接截取数字部分
-        // 例如："(3).png" -> 从索引1到2截取"3"
-        return Integer.parseInt(fileName.substring(fileName.indexOf('(')+1, fileName.indexOf(')')));
-    }
-
-    private void getE_Dbd_UpDown(boolean up){
-        in_list.clear();
-        index_In = 0;
-        if(up){
-            if(index_Out >=1){
-                index_Out--;
-
-            }
-        }else {
-            if(index_Out < out_list.size()-1){
-                index_Out++;
-            }
-        }
-        Out_nowComon = out_list.get(index_Out);
-        File[] filesDir = new File(Out_nowComon).listFiles();
-        if(filesDir != null && filesDir.length > 0){
-            for (File file : filesDir) {
-                in_list.add(file.getAbsolutePath());
-            }
-            index_In = in_list.size();
-        }
-
-
-
-        getE_Dbd_Son_Left(true);
-
-    }
-
-    private void getE_Dbd_Son_Left(boolean left){
-        if(left){
-            if(index_In >=1){
-                index_In--;
-
-            }
-        }else {
-            if(index_In < in_list.size()-1){
-                index_In++;
-            }
-        }
-
-        // 按括号内数字升序排序（核心逻辑）
-        Log.e("TAG", "getE_Dbd_Son_Left: " + in_list.toString());
-        //in_list.sort(Comparator.comparingInt(MainActivity::extractNumber));
-        //System.out.println("升序排序后: " + in_list);
-        String locatings = in_list.get(index_In);
-        Log.e("tag","大图路径"+locatings);
-
-
-
-        SetBigImgs(locatings);
-
-    }
-
-    private void zhixiang_inedx(String path){
-        Log.e("tt","enter判断点path"+path);
-        index_In = 0;
-        for (int i = 0; i < out_list.size(); i++) {
-            Log.e("tt","enter判断点"+out_list.get(i));
-            Log.e("tt","enter判断点"+out_list.get(i).split("对比度")[1]);
-            if(out_list.get(i).contains(path)){
-                index_Out = i;
-                Out_nowComon = out_list.get(i);
-                index_Out ++;
-                getE_Dbd_UpDown(true);
-                break;
-            }
-        }
-    }
-
-    private void SetBigImgs(String imgs){
-        Bitmap bitmap = BitmapFactory.decodeFile(imgs);
-        if(bitmap == null)return;
-        if(TextOritations.equals("portrait/")){
-            Bitmap rotatedBitmap = ImageProcessor.processImage(this,90, imgs);
-            bigimgs.setImageBitmap(rotatedBitmap);
-        }else{
-            bigimgs.setImageBitmap(bitmap);
-        }
-    }
-
 }

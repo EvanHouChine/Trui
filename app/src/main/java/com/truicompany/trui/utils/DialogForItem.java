@@ -17,9 +17,7 @@ import androidx.annotation.Nullable;
 import com.truicompany.trui.R;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class DialogForItem extends Dialog {
     private ListView dialog_list;
@@ -40,60 +38,50 @@ public class DialogForItem extends Dialog {
         setCancelable(true);
         lists = new ArrayList<>();
         dialog_list = (ListView) findViewById(R.id.dialog_list);
-        dialog_list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                String ss = lists.get(position);
-                if(onChoose != null) {
-                    onChoose.onOk(ss);
-                }
-                dismiss();
+        dialog_list.setOnItemClickListener((parent, view, position, id) -> {
+            if (onChoose != null) {
+                onChoose.onOk(lists.get(position));
             }
+            dismiss();
         });
     }
 
     public void setData(ArrayList<String> list) {
         this.lists = list;
-        dialog_list.setAdapter(new xklAdar(mcontext, list));
+        dialog_list.setAdapter(new OptionAdapter(mcontext, list));
     }
 
+    /**
+     * 列表选项适配器，优化 convertView 复用。
+     */
+    private static class OptionAdapter extends BaseAdapter {
+        private final List<String> mList;
+        private final LayoutInflater inflater;
 
-    private class xklAdar extends BaseAdapter {
-        private List<String> mList;
-        private Context mContext;
-
-        public xklAdar(Context pContext, List<String> pList) {
-            this.mContext = pContext;
-            this.mList = pList;
-        }
-        @Override
-        public int getCount() {
-            return mList.size();
+        OptionAdapter(Context context, List<String> list) {
+            this.mList = list;
+            this.inflater = LayoutInflater.from(context);
         }
 
         @Override
-        public String getItem(int position) {
-            return mList.get(position);
-        }
+        public int getCount() { return mList.size(); }
 
         @Override
-        public long getItemId(int position) {
-            return position;
-        }
+        public String getItem(int position) { return mList.get(position); }
+
+        @Override
+        public long getItemId(int position) { return position; }
 
         @NonNull
         @Override
         public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-            View view = LayoutInflater.from(mContext).inflate(R.layout.listitems,parent,false);
-            String sysShare =  getItem(position);
-            TextView t1 = view.findViewById(R.id.items);
-            t1.setText(sysShare);
-            return view;
+            if (convertView == null) {
+                convertView = inflater.inflate(R.layout.listitems, parent, false);
+            }
+            ((TextView) convertView.findViewById(R.id.items)).setText(getItem(position));
+            return convertView;
         }
     }
-
-
-
 
     public interface OnChoose {
         void onOk(String sysShare);
@@ -101,12 +89,6 @@ public class DialogForItem extends Dialog {
 
     public void setListener(OnChoose listener) {
         this.onChoose = listener;
-    }
-
-
-    @Override
-    public void dismiss() {
-        super.dismiss();
     }
 
 
